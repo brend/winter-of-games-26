@@ -34,6 +34,25 @@ export class GameScene implements Scene {
     this.elapsed += dt;
     this.processInput(dt);
     this.applyPhysics(dt);
+    this.wrap();
+  }
+
+  private wrap(): void {
+    const position = this.player.position;
+    const width = this.width;
+    const height = this.height;
+
+    if (position.x > width) {
+      position.x = width - position.x;
+    } else if (position.x < 0) {
+      position.x = width + position.x;
+    }
+
+    if (position.y > height) {
+      position.y = height - position.y;
+    } else if (position.y < 0) {
+      position.y = height + position.y;
+    }
   }
 
   private applyPhysics(dt: number): void {
