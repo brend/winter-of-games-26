@@ -1,6 +1,8 @@
 import { Entity, World, type Scene } from "@waldrumpus/orb";
 import { createPlayer } from "./entities";
-import { Heading, Position } from "./components";
+import { Heading, Position, Thrust, Velocity } from "./components";
+
+type KeyCode = string;
 
 export class GameScene implements Scene {
   private elapsed = 0;
@@ -9,7 +11,10 @@ export class GameScene implements Scene {
     entity: Entity;
     position: Position;
     heading: Heading;
+    velocity: Velocity;
+    thrust: Thrust;
   };
+  private readonly depressedKeys = new Set<KeyCode>();
 
   constructor(
     private readonly width: number,
@@ -20,11 +25,48 @@ export class GameScene implements Scene {
       entity: playerEntity,
       position: this.world.get(playerEntity, Position)!,
       heading: this.world.get(playerEntity, Heading)!,
+      velocity: this.world.get(playerEntity, Velocity)!,
+      thrust: this.world.get(playerEntity, Thrust)!,
     };
   }
 
   update(dt: number): void {
     this.elapsed += dt;
+    this.processInput(dt);
+    this.applyPhysics(dt);
+  }
+
+  private applyPhysics(dt: number): void {
+    const { angle } = this.player.heading;
+    const { velocity, position, thrust } = this.player;
+    // Acceleration
+    velocity.vx += Math.sin(angle) * thrust.force * dt;
+    velocity.vy -= Math.cos(angle) * thrust.force * dt;
+    // Damping
+    const damping = Math.pow(0.99, dt * 60);
+    velocity.vx *= damping;
+    velocity.vy *= damping;
+    // Integration
+    position.x += velocity.vx * dt;
+    position.y += velocity.vy * dt;
+  }
+
+  private processInput(dt: number): void {
+    if (this.depressedKeys.has("KeyA")) {
+      this.player.heading.angle -= dt * Math.PI;
+    }
+
+    if (this.depressedKeys.has("KeyD")) {
+      this.player.heading.angle += dt * Math.PI;
+    }
+
+    this.player.heading.angle %= 2 * Math.PI;
+
+    if (this.depressedKeys.has("KeyW")) {
+      this.player.thrust.force = 100;
+    } else {
+      this.player.thrust.force = 0;
+    }
   }
 
   render(ctx: CanvasRenderingContext2D): void {
@@ -38,15 +80,27 @@ export class GameScene implements Scene {
     ctx.translate(x, y);
     ctx.rotate(angle);
     ctx.beginPath();
-    ctx.moveTo(0, -10);
-    ctx.lineTo(10, 10);
-    ctx.lineTo(0, 5);
-    ctx.lineTo(-10, 10);
+    ctx.moveTo(0, -5);
+    ctx.lineTo(5, 5);
+    ctx.lineTo(0, 2.5);
+    ctx.lineTo(-5, 5);
     ctx.closePath();
     ctx.fillStyle = "blue";
-    ctx.strokeStyle = "white";
+    ctx.lineWidth = 0.75;
+    ctx.strokeStyle =
+      this.player.thrust.force > 0
+        ? "rgba(255, 0, 0, 0.5)"
+        : "rgba(255, 255, 255, 0.5)";
     ctx.fill();
     ctx.stroke();
     ctx.restore();
+  }
+
+  onKeyDown(e: KeyboardEvent): void {
+    this.depressedKeys.add(e.code);
+  }
+
+  onKeyUp(e: KeyboardEvent): void {
+    this.depressedKeys.delete(e.code);
   }
 }

@@ -5,8 +5,24 @@ export class Position {
     public x = 0,
     public y = 0,
   ) {}
+
+  add(offset: { vx: number; vy: number }): void {
+    this.x += offset.vx;
+    this.y += offset.vy;
+  }
 }
 
 export class Heading {
   constructor(public angle = 0) {}
+}
+
+export class Thrust {
+  constructor(public force = 0) {}
+}
+
+export class Velocity {
+  constructor(
+    public vx = 0,
+    public vy = 0,
+  ) {}
 }
