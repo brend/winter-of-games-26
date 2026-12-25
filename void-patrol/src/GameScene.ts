@@ -18,16 +18,18 @@ import { ASTEROID_INTERVAL, WORLD_HEIGHT } from "./parameters";
 
 type KeyCode = string;
 
+type Player = {
+  entity: Entity;
+  position: Position;
+  heading: Heading;
+  velocity: Velocity;
+  thrust: Thrust;
+  weapon: Weapon;
+  vitalSigns: VitalSigns;
+};
+
 export class GameScene implements Scene {
-  private readonly player: {
-    entity: Entity;
-    position: Position;
-    heading: Heading;
-    velocity: Velocity;
-    thrust: Thrust;
-    weapon: Weapon;
-    vitalSigns: VitalSigns;
-  };
+  private player: Player;
   private readonly depressedKeys = new Set<KeyCode>();
   private asteroidTimer = ASTEROID_INTERVAL;
   private score = 0;
@@ -37,16 +39,7 @@ export class GameScene implements Scene {
     private readonly height: number,
     private readonly world: World,
   ) {
-    const playerEntity = createPlayer(this.world, width / 2, height / 2);
-    this.player = {
-      entity: playerEntity,
-      position: this.world.get(playerEntity, Position)!,
-      heading: this.world.get(playerEntity, Heading)!,
-      velocity: this.world.get(playerEntity, Velocity)!,
-      thrust: this.world.get(playerEntity, Thrust)!,
-      weapon: this.world.get(playerEntity, Weapon)!,
-      vitalSigns: this.world.get(playerEntity, VitalSigns)!,
-    };
+    this.player = this.reset();
   }
 
   update(dt: number): void {
@@ -150,7 +143,11 @@ export class GameScene implements Scene {
     this.processControlInput(dt);
   }
 
-  private processMenuInput(): void {}
+  private processMenuInput(): void {
+    if (this.depressedKeys.has("KeyR")) {
+      this.reset();
+    }
+  }
 
   private processControlInput(dt: number): void {
     if (this.depressedKeys.has("KeyA")) {
@@ -186,14 +183,23 @@ export class GameScene implements Scene {
   }
 
   renderHud(ctx: CanvasRenderingContext2D) {
-    ctx.strokeStyle = "white";
-    ctx.strokeText(`Score: ${this.score}`, 4, this.height - 8);
+    ctx.fillStyle = "lightblue";
+
+    if (this.player.vitalSigns.alive) {
+      ctx.fillText(`Score: ${this.score}`, 4, this.height - 8);
+    } else {
+      ctx.fillText(`Game Over! Final score: ${this.score}`, 60, 60);
+      ctx.fillText("Press R to restart", 60, 90);
+    }
   }
 
   private renderProjectiles(ctx: CanvasRenderingContext2D) {
     ctx.strokeStyle = "white";
     this.world.each([Position, Projectile], (_, p) => {
-      ctx.strokeRect(p.x - 1, p.y - 1, 2, 2);
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, 1, 1, 0, 0, 2 * Math.PI);
+      ctx.closePath();
+      ctx.stroke();
     });
   }
 
@@ -242,5 +248,40 @@ export class GameScene implements Scene {
 
   onKeyUp(e: KeyboardEvent): void {
     this.depressedKeys.delete(e.code);
+  }
+
+  private reset(): Player {
+    const entities = [
+      ...this.world.query([Asteroid]).map(([e]) => e),
+      ...this.world.query([Projectile]).map(([e]) => e),
+    ];
+
+    if (this.player?.entity !== undefined) {
+      entities.push(this.player.entity);
+    }
+
+    for (const e of entities) {
+      this.world.destroy(e);
+    }
+
+    this.depressedKeys.clear();
+    this.score = 0;
+    this.asteroidTimer = ASTEROID_INTERVAL;
+    console.log(this.world, this.width, this.height);
+    const playerEntity = createPlayer(
+      this.world,
+      this.width / 2,
+      this.height / 2,
+    );
+    this.player = {
+      entity: playerEntity,
+      position: this.world.get(playerEntity, Position)!,
+      heading: this.world.get(playerEntity, Heading)!,
+      velocity: this.world.get(playerEntity, Velocity)!,
+      thrust: this.world.get(playerEntity, Thrust)!,
+      weapon: this.world.get(playerEntity, Weapon)!,
+      vitalSigns: this.world.get(playerEntity, VitalSigns)!,
+    };
+    return this.player;
   }
 }
