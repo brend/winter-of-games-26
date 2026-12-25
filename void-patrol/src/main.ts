@@ -1,10 +1,13 @@
-import { Engine } from "@waldrumpus/orb";
+import { Engine, World } from "@waldrumpus/orb";
 import { GameScene } from "./GameScene";
 
 const width = 320;
 const height = 180;
 const zoom = 3;
-const scene = new GameScene(width, height);
+const world = new World();
+const scene = new GameScene(width, height, world);
 const engine = new Engine(width, height, scene, document.title, zoom);
 
+engine.debug.watchWorld(world);
+engine.debug.show();
 engine.start();

@@ -1,20 +1,23 @@
 import { Entity, World, type Scene } from "@waldrumpus/orb";
-import { createPlayer, createProjectile } from "./entities";
+import { createAsteroid, createPlayer, createProjectile } from "./entities";
 import {
+  Asteroid,
   Heading,
   Position,
   Projectile,
+  Radius,
   Thrust,
   Velocity,
   Weapon,
 } from "./components";
-import { updateProjectiles } from "./systems/movement";
+import { updateMovement } from "./systems/movement";
+
+const ASTEROID_INTERVAL = 3;
 
 type KeyCode = string;
 
 export class GameScene implements Scene {
   private elapsed = 0;
-  private readonly world = new World();
   private readonly player: {
     entity: Entity;
     position: Position;
@@ -24,10 +27,12 @@ export class GameScene implements Scene {
     weapon: Weapon;
   };
   private readonly depressedKeys = new Set<KeyCode>();
+  private asteroidTimer = ASTEROID_INTERVAL;
 
   constructor(
     private readonly width: number,
     private readonly height: number,
+    private readonly world: World,
   ) {
     const playerEntity = createPlayer(this.world, width / 2, height / 2);
     this.player = {
@@ -45,8 +50,18 @@ export class GameScene implements Scene {
     this.processInput(dt);
     this.applyPhysics(dt);
     this.wrap();
+    this.cull();
     this.updateWeapons(dt);
-    updateProjectiles(this.world, dt);
+    updateMovement(this.world, dt);
+    this.spawnAsteroids(dt);
+  }
+
+  private spawnAsteroids(dt: number): void {
+    this.asteroidTimer -= dt;
+    if (this.asteroidTimer <= 0) {
+      createAsteroid(this.world, this.width, this.height);
+      this.asteroidTimer = ASTEROID_INTERVAL;
+    }
   }
 
   private updateWeapons(dt: number): void {
@@ -54,20 +69,42 @@ export class GameScene implements Scene {
   }
 
   private wrap(): void {
-    const position = this.player.position;
     const width = this.width;
     const height = this.height;
 
-    if (position.x > width) {
-      position.x = width - position.x;
-    } else if (position.x < 0) {
-      position.x = width + position.x;
-    }
+    this.world.each(
+      [Position],
+      (_, position) => {
+        if (position.x > width) {
+          position.x = width - position.x;
+        } else if (position.x < 0) {
+          position.x = width + position.x;
+        }
 
-    if (position.y > height) {
-      position.y = height - position.y;
-    } else if (position.y < 0) {
-      position.y = height + position.y;
+        if (position.y > height) {
+          position.y = height - position.y;
+        } else if (position.y < 0) {
+          position.y = height + position.y;
+        }
+      },
+      { without: [Projectile] },
+    );
+  }
+
+  private cull(): void {
+    const width = this.width;
+    const height = this.height;
+    const outOfBoundsProjectiles = this.world.query([Position, Projectile]);
+
+    for (const [entity, position] of outOfBoundsProjectiles) {
+      if (
+        position.x > width ||
+        position.x < 0 ||
+        position.y > height ||
+        position.y < 0
+      ) {
+        this.world.destroy(entity);
+      }
     }
   }
 
@@ -114,6 +151,7 @@ export class GameScene implements Scene {
 
   render(ctx: CanvasRenderingContext2D): void {
     this.renderPlayer(ctx);
+    this.renderAsteroids(ctx);
     this.renderProjectiles(ctx);
   }
 
@@ -121,6 +159,16 @@ export class GameScene implements Scene {
     ctx.strokeStyle = "white";
     this.world.each([Position, Projectile], (_, p) => {
       ctx.strokeRect(p.x - 1, p.y - 1, 2, 2);
+    });
+  }
+
+  private renderAsteroids(ctx: CanvasRenderingContext2D) {
+    ctx.fillStyle = "lightblue";
+    this.world.each([Position, Radius, Asteroid], (_, p, r) => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r.value, 0, 2 * Math.PI);
+      ctx.closePath();
+      ctx.fill();
     });
   }
 

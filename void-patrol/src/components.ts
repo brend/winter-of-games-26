@@ -5,11 +5,10 @@ export class Position {
     public x = 0,
     public y = 0,
   ) {}
+}
 
-  add(offset: { vx: number; vy: number }): void {
-    this.x += offset.vx;
-    this.y += offset.vy;
-  }
+export class Radius {
+  constructor(public value: number) {}
 }
 
 export class Heading {
@@ -35,3 +34,5 @@ export class Weapon {
 }
 
 export class Projectile {}
+
+export class Asteroid {}
