@@ -11,8 +11,8 @@ import {
   Weapon,
 } from "./components";
 import { updateMovement } from "./systems/movement";
-
-const ASTEROID_INTERVAL = 3;
+import { resolveAsteroidHits, resolvePlayerHits } from "./systems/collision";
+import { ASTEROID_INTERVAL } from "./parameters";
 
 type KeyCode = string;
 
@@ -54,6 +54,16 @@ export class GameScene implements Scene {
     this.updateWeapons(dt);
     updateMovement(this.world, dt);
     this.spawnAsteroids(dt);
+    this.resolveCollisions();
+  }
+
+  private resolveCollisions(): void {
+    resolveAsteroidHits(this.world);
+    resolvePlayerHits(this.world, this.player);
+  }
+
+  resolvePlayerHits(): void {
+    throw new Error("Method not implemented.");
   }
 
   private spawnAsteroids(dt: number): void {

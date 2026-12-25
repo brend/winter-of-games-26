@@ -1,3 +1,5 @@
+import { FIRING_INTERVAL } from "./parameters";
+
 export class Player {}
 
 export class Position {
@@ -28,7 +30,7 @@ export class Velocity {
 
 export class Weapon {
   constructor(
-    public fireInterval = 0.25,
+    public fireInterval = FIRING_INTERVAL,
     public cooldownRemaining = 0,
   ) {}
 }
@@ -36,3 +38,7 @@ export class Weapon {
 export class Projectile {}
 
 export class Asteroid {}
+
+export class VitalSigns {
+  constructor(public alive: boolean) {}
+}

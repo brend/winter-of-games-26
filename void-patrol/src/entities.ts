@@ -9,10 +9,9 @@ import {
   Projectile,
   Asteroid,
   Radius,
+  VitalSigns,
 } from "./components";
-
-export const PROJECTILE_SPEED = 128;
-export const ASTEROID_SPPED = 32;
+import { PROJECTILE_SPEED, ASTEROID_SPPED } from "./parameters";
 
 export function createPlayer(world: World, x: number, y: number): Entity {
   return world.create(
@@ -22,6 +21,7 @@ export function createPlayer(world: World, x: number, y: number): Entity {
     new Velocity(),
     new Thrust(),
     new Weapon(),
+    new VitalSigns(true),
   );
 }
 
