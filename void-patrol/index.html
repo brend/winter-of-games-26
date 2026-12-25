@@ -2,12 +2,28 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Orb Game</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Void Patrol</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <main id="container"></main>
+    <main id="container">
+      <div id="playfield"></div>
+      <div class="game-controls" role="group" aria-label="Touch controls">
+        <div class="control-pair">
+          <button type="button" id="turn-left" aria-label="Turn left">←</button>
+          <button type="button" id="turn-right" aria-label="Turn right">→</button>
+        </div>
+        <button type="button" id="restart">Restart</button>
+        <div class="control-pair">
+          <button type="button" id="thrust">Thrust</button>
+          <button type="button" id="fire">Fire</button>
+        </div>
+      </div>
+    </main>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

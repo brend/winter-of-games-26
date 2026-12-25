@@ -1,4 +1,7 @@
 body {
+  --page-top: max(8px, env(safe-area-inset-top));
+  --page-bottom: max(8px, env(safe-area-inset-bottom));
+  box-sizing: border-box;
   margin: 0;
   min-height: 100dvh;
   display: grid;
@@ -15,4 +18,77 @@ body {
   max-width: 100%;
   height: auto !important;
   image-rendering: pixelated;
+}
+
+.game-controls {
+  display: none;
+}
+
+@media (any-pointer: coarse) {
+  body {
+    padding: var(--page-top) max(8px, env(safe-area-inset-right))
+      var(--page-bottom) max(8px, env(safe-area-inset-left));
+  }
+
+  #container {
+    --controls-height: 56px;
+    --controls-gap: 12px;
+    display: grid;
+    justify-items: center;
+    gap: var(--controls-gap);
+    width: min(100%, 960px);
+    max-width: none;
+  }
+
+  #playfield {
+    --playfield-height: calc(
+      100dvh - var(--page-top) - var(--page-bottom) - var(--controls-height) - var(--controls-gap)
+    );
+    width: min(100%, calc(var(--playfield-height) * var(--scene-aspect, 1.7778)));
+  }
+
+  .game-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    height: var(--controls-height);
+  }
+
+  .control-pair {
+    display: flex;
+    gap: 6px;
+  }
+
+  .game-controls button {
+    min-width: clamp(48px, 12vw, 72px);
+    min-height: var(--controls-height);
+    padding: 0 6px;
+    border: 1px solid #54678f;
+    border-radius: 10px;
+    background: #172036;
+    color: #e5eeff;
+    font: 600 14px system-ui, sans-serif;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .game-controls button[data-held],
+  .game-controls button:active {
+    background: #344e7d;
+    border-color: #b7d6ff;
+  }
+
+  .game-controls button:focus-visible {
+    outline: 2px solid #b7d6ff;
+    outline-offset: 2px;
+  }
+
+  #turn-left,
+  #turn-right {
+    font-size: 23px;
+  }
 }

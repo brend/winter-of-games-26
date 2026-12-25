@@ -2,6 +2,7 @@ import { World } from "@waldrumpus/orb";
 import type { PlayerShip } from "./types";
 import { Position, Projectile, Radius, Shape, Asteroid } from "./components";
 import { createNoise2D } from "simplex-noise";
+import { WORLD_HEIGHT, WORLD_WIDTH, WORLD_ZOOM } from "./parameters";
 
 const noise = createNoise2D();
 
@@ -43,7 +44,7 @@ export function renderHud(
     ctx.fillText(`Score: ${score}`, 4, worldHeight - 8);
   } else {
     ctx.fillText(`Game Over! Final score: ${score}`, 60, 60);
-    ctx.fillText("Press R to restart", 60, 90);
+    ctx.fillText("Press R or tap Restart", 60, 90);
   }
 }
 
@@ -82,13 +83,16 @@ export function renderAsteroids(
   });
 }
 
+const background = document.createElement("canvas");
+background.width = WORLD_WIDTH;
+background.height = WORLD_HEIGHT;
+const backgroundContext = background.getContext("2d")!;
+const backgroundImage = backgroundContext.createImageData(WORLD_WIDTH, WORLD_HEIGHT);
 let noiseOffset = 0;
 
 export function renderBackground(ctx: CanvasRenderingContext2D): void {
-  const { width, height } = ctx.canvas;
-  const image = ctx.createImageData(width, height);
-
-  const scale = 0.0005;
+  const { width, height, data } = backgroundImage;
+  const scale = 0.0005 * WORLD_ZOOM;
 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -96,14 +100,16 @@ export function renderBackground(ctx: CanvasRenderingContext2D): void {
       const gray = Math.round((value + 1) * 127.5);
       const index = (y * width + x) * 4;
 
-      image.data[index] = gray * 0.3;
-      image.data[index + 1] = gray * 0.3;
-      image.data[index + 2] = gray * 0.9;
-      image.data[index + 3] = 180;
+      data[index] = gray * 0.3;
+      data[index + 1] = gray * 0.3;
+      data[index + 2] = gray * 0.9;
+      data[index + 3] = 180;
     }
   }
 
   noiseOffset += 0.001;
 
-  ctx.putImageData(image, 0, 0);
+  backgroundContext.putImageData(backgroundImage, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  ctx.drawImage(background, 0, 0);
 }
