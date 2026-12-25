@@ -1,0 +1,71 @@
+name: CI and GitHub Pages
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  build:
+    name: Check and build the site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: void-patrol/package-lock.json
+
+      - name: Install Void Patrol dependencies
+        working-directory: void-patrol
+        run: npm ci
+
+      - name: Lint Void Patrol
+        working-directory: void-patrol
+        run: npm run lint
+
+      - name: Build Void Patrol
+        working-directory: void-patrol
+        run: npm run build
+
+      - name: Assemble the site
+        run: |
+          mkdir -p dist/void-patrol
+          cp site/index.html dist/index.html
+          cp -R void-patrol/dist/. dist/void-patrol/
+          test -s dist/void-patrol/index.html
+
+      - name: Upload Pages artifact
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy Pages artifact
+        id: deployment
+        uses: actions/deploy-pages@v4
