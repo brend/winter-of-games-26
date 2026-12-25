@@ -10,6 +10,8 @@ import {
   Asteroid,
   Radius,
   VitalSigns,
+  Point,
+  Shape,
 } from "./components";
 import { PROJECTILE_SPEED, ASTEROID_SPPED } from "./parameters";
 
@@ -40,6 +42,20 @@ export function createProjectile(
   );
 }
 
+function createRandomShape(radius: number): Shape {
+  const points: Point[] = [];
+  const pointCount = 13;
+  const arc = (2 * Math.PI) / pointCount;
+  for (let i = 0; i < pointCount; ++i) {
+    const randomizedRadius = radius * (0.33 + 0.66 * Math.random());
+    points.push({
+      x: randomizedRadius * Math.cos(i * arc),
+      y: randomizedRadius * -Math.sin(i * arc),
+    });
+  }
+  return new Shape(points);
+}
+
 export function createAsteroid(
   world: World,
   worldWidth: number,
@@ -50,11 +66,13 @@ export function createAsteroid(
   const a = Math.random() * Math.PI * 2;
   const vx = ASTEROID_SPPED * -Math.cos(a);
   const vy = ASTEROID_SPPED * Math.sin(a);
+  const r = 8;
 
   return world.create(
     new Asteroid(),
     new Position(x, y),
     new Velocity(vx, vy),
-    new Radius(8),
+    new Radius(r),
+    createRandomShape(r),
   );
 }

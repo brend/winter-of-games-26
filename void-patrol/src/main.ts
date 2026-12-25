@@ -9,6 +9,4 @@ const world = new World();
 const scene = new GameScene(width, height, world);
 const engine = new Engine(width, height, scene, document.title, zoom);
 
-engine.debug.watchWorld(world);
-engine.debug.show();
 engine.start();

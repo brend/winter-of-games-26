@@ -6,8 +6,10 @@ import {
   Position,
   Projectile,
   Radius,
+  Shape,
   Thrust,
   Velocity,
+  VitalSigns,
   Weapon,
 } from "./components";
 import { updateMovement } from "./systems/movement";
@@ -25,6 +27,7 @@ export class GameScene implements Scene {
     velocity: Velocity;
     thrust: Thrust;
     weapon: Weapon;
+    vitalSigns: VitalSigns;
   };
   private readonly depressedKeys = new Set<KeyCode>();
   private asteroidTimer = ASTEROID_INTERVAL;
@@ -42,11 +45,13 @@ export class GameScene implements Scene {
       velocity: this.world.get(playerEntity, Velocity)!,
       thrust: this.world.get(playerEntity, Thrust)!,
       weapon: this.world.get(playerEntity, Weapon)!,
+      vitalSigns: this.world.get(playerEntity, VitalSigns)!,
     };
   }
 
   update(dt: number): void {
     this.elapsed += dt;
+    const playerAliveBefore = this.player.vitalSigns.alive;
     this.processInput(dt);
     this.applyPhysics(dt);
     this.wrap();
@@ -55,6 +60,9 @@ export class GameScene implements Scene {
     updateMovement(this.world, dt);
     this.spawnAsteroids(dt);
     this.resolveCollisions();
+    if (playerAliveBefore && !this.player.vitalSigns.alive) {
+      // do something, remove projectiles, show message, cool effect, whatever
+    }
   }
 
   private resolveCollisions(): void {
@@ -134,6 +142,18 @@ export class GameScene implements Scene {
   }
 
   private processInput(dt: number): void {
+    this.processMenuInput();
+
+    if (!this.player.vitalSigns.alive) {
+      return;
+    }
+
+    this.processControlInput(dt);
+  }
+
+  private processMenuInput(): void {}
+
+  private processControlInput(dt: number): void {
     if (this.depressedKeys.has("KeyA")) {
       this.player.heading.angle -= dt * Math.PI;
     }
@@ -174,11 +194,17 @@ export class GameScene implements Scene {
 
   private renderAsteroids(ctx: CanvasRenderingContext2D) {
     ctx.fillStyle = "lightblue";
-    this.world.each([Position, Radius, Asteroid], (_, p, r) => {
+    this.world.each([Position, Radius, Shape, Asteroid], (_, p, r, s) => {
+      ctx.save();
+      ctx.translate(p.x, p.y);
       ctx.beginPath();
-      ctx.arc(p.x, p.y, r.value, 0, 2 * Math.PI);
+      ctx.moveTo(s.points[0].x, s.points[0].y);
+      for (let i = 1; i < s.points.length; ++i) {
+        ctx.lineTo(s.points[i].x, s.points[i].y);
+      }
       ctx.closePath();
       ctx.fill();
+      ctx.restore();
     });
   }
 
@@ -194,7 +220,7 @@ export class GameScene implements Scene {
     ctx.lineTo(0, 2.5);
     ctx.lineTo(-5, 5);
     ctx.closePath();
-    ctx.fillStyle = "blue";
+    ctx.fillStyle = this.player.vitalSigns.alive ? "blue" : "red";
     ctx.lineWidth = 0.75;
     ctx.strokeStyle =
       this.player.thrust.force > 0

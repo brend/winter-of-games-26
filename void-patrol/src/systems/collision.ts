@@ -1,13 +1,10 @@
-import { Entity, World } from "@waldrumpus/orb";
+import { World } from "@waldrumpus/orb";
 import {
   Position,
   Radius,
   Asteroid,
   Projectile,
-  Heading,
-  Thrust,
-  Velocity,
-  Weapon,
+  VitalSigns,
 } from "../components";
 
 function inside(point: Position, origin: Position, radius: Radius): boolean {
@@ -39,19 +36,19 @@ export function resolveAsteroidHits(world: World): void {
 export function resolvePlayerHits(
   world: World,
   player: {
-    entity: Entity;
     position: Position;
-    heading: Heading;
-    velocity: Velocity;
-    thrust: Thrust;
-    weapon: Weapon;
+    vitalSigns: VitalSigns;
   },
 ): void {
+  if (!player.vitalSigns.alive) {
+    return;
+  }
+
   const asteroids = world.query([Position, Radius, Asteroid]);
 
   for (const [_, asteroidPosition, asteroidRadius] of asteroids) {
     if (inside(player.position, asteroidPosition, asteroidRadius)) {
-      console.log("you died");
+      player.vitalSigns.alive = false;
       break;
     }
   }

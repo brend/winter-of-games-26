@@ -1,5 +1,7 @@
 import { FIRING_INTERVAL } from "./parameters";
 
+export type Point = { x: number; y: number };
+
 export class Player {}
 
 export class Position {
@@ -41,4 +43,8 @@ export class Asteroid {}
 
 export class VitalSigns {
   constructor(public alive: boolean) {}
+}
+
+export class Shape {
+  constructor(public points: Point[]) {}
 }
