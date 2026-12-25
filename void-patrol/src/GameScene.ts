@@ -14,12 +14,11 @@ import {
 } from "./components";
 import { updateMovement } from "./systems/movement";
 import { resolveAsteroidHits, resolvePlayerHits } from "./systems/collision";
-import { ASTEROID_INTERVAL } from "./parameters";
+import { ASTEROID_INTERVAL, WORLD_HEIGHT } from "./parameters";
 
 type KeyCode = string;
 
 export class GameScene implements Scene {
-  private elapsed = 0;
   private readonly player: {
     entity: Entity;
     position: Position;
@@ -31,6 +30,7 @@ export class GameScene implements Scene {
   };
   private readonly depressedKeys = new Set<KeyCode>();
   private asteroidTimer = ASTEROID_INTERVAL;
+  private score = 0;
 
   constructor(
     private readonly width: number,
@@ -50,7 +50,6 @@ export class GameScene implements Scene {
   }
 
   update(dt: number): void {
-    this.elapsed += dt;
     const playerAliveBefore = this.player.vitalSigns.alive;
     this.processInput(dt);
     this.applyPhysics(dt);
@@ -66,7 +65,7 @@ export class GameScene implements Scene {
   }
 
   private resolveCollisions(): void {
-    resolveAsteroidHits(this.world);
+    this.score += resolveAsteroidHits(this.world);
     resolvePlayerHits(this.world, this.player);
   }
 
@@ -183,6 +182,12 @@ export class GameScene implements Scene {
     this.renderPlayer(ctx);
     this.renderAsteroids(ctx);
     this.renderProjectiles(ctx);
+    this.renderHud(ctx);
+  }
+
+  renderHud(ctx: CanvasRenderingContext2D) {
+    ctx.strokeStyle = "white";
+    ctx.strokeText(`Score: ${this.score}`, 4, this.height - 8);
   }
 
   private renderProjectiles(ctx: CanvasRenderingContext2D) {
