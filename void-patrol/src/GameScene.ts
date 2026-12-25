@@ -1,6 +1,14 @@
 import { Entity, World, type Scene } from "@waldrumpus/orb";
-import { createPlayer } from "./entities";
-import { Heading, Position, Thrust, Velocity } from "./components";
+import { createPlayer, createProjectile } from "./entities";
+import {
+  Heading,
+  Position,
+  Projectile,
+  Thrust,
+  Velocity,
+  Weapon,
+} from "./components";
+import { updateProjectiles } from "./systems/movement";
 
 type KeyCode = string;
 
@@ -13,6 +21,7 @@ export class GameScene implements Scene {
     heading: Heading;
     velocity: Velocity;
     thrust: Thrust;
+    weapon: Weapon;
   };
   private readonly depressedKeys = new Set<KeyCode>();
 
@@ -27,6 +36,7 @@ export class GameScene implements Scene {
       heading: this.world.get(playerEntity, Heading)!,
       velocity: this.world.get(playerEntity, Velocity)!,
       thrust: this.world.get(playerEntity, Thrust)!,
+      weapon: this.world.get(playerEntity, Weapon)!,
     };
   }
 
@@ -35,6 +45,12 @@ export class GameScene implements Scene {
     this.processInput(dt);
     this.applyPhysics(dt);
     this.wrap();
+    this.updateWeapons(dt);
+    updateProjectiles(this.world, dt);
+  }
+
+  private updateWeapons(dt: number): void {
+    this.player.weapon.cooldownRemaining -= dt;
   }
 
   private wrap(): void {
@@ -86,10 +102,26 @@ export class GameScene implements Scene {
     } else {
       this.player.thrust.force = 0;
     }
+
+    if (
+      this.depressedKeys.has("Space") &&
+      this.player.weapon.cooldownRemaining <= 0
+    ) {
+      createProjectile(this.world, this.player.position, this.player.heading);
+      this.player.weapon.cooldownRemaining = this.player.weapon.fireInterval;
+    }
   }
 
   render(ctx: CanvasRenderingContext2D): void {
     this.renderPlayer(ctx);
+    this.renderProjectiles(ctx);
+  }
+
+  private renderProjectiles(ctx: CanvasRenderingContext2D) {
+    ctx.strokeStyle = "white";
+    this.world.each([Position, Projectile], (_, p) => {
+      ctx.strokeRect(p.x - 1, p.y - 1, 2, 2);
+    });
   }
 
   private renderPlayer(ctx: CanvasRenderingContext2D): void {
