@@ -15,6 +15,7 @@ import { resolveAsteroidHits, resolvePlayerHits } from "./systems/collision";
 import { ASTEROID_INTERVAL } from "./parameters";
 import {
   renderAsteroids,
+  renderBackground,
   renderHud,
   renderPlayer,
   renderProjectiles,
@@ -105,6 +106,7 @@ export class GameScene implements Scene {
   }
 
   render(ctx: CanvasRenderingContext2D): void {
+    renderBackground(ctx);
     renderPlayer(ctx, this.player);
     renderAsteroids(ctx, this.world);
     renderProjectiles(ctx, this.world);

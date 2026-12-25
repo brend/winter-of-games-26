@@ -1,6 +1,9 @@
 import { World } from "@waldrumpus/orb";
 import type { PlayerShip } from "./types";
 import { Position, Projectile, Radius, Shape, Asteroid } from "./components";
+import { createNoise2D } from "simplex-noise";
+
+const noise = createNoise2D();
 
 export function renderPlayer(
   ctx: CanvasRenderingContext2D,
@@ -61,7 +64,9 @@ export function renderAsteroids(
   ctx: CanvasRenderingContext2D,
   world: World,
 ): void {
-  ctx.fillStyle = "lightblue";
+  ctx.fillStyle = "#d46b2b";
+  ctx.strokeStyle = "#9e5020";
+  ctx.lineWidth = 0.5;
   world.each([Position, Radius, Shape, Asteroid], (_, p, r, s) => {
     ctx.save();
     ctx.translate(p.x, p.y);
@@ -72,6 +77,33 @@ export function renderAsteroids(
     }
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
     ctx.restore();
   });
+}
+
+let noiseOffset = 0;
+
+export function renderBackground(ctx: CanvasRenderingContext2D): void {
+  const { width, height } = ctx.canvas;
+  const image = ctx.createImageData(width, height);
+
+  const scale = 0.0005;
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const value = noise(x * scale + noiseOffset, y * scale + noiseOffset);
+      const gray = Math.round((value + 1) * 127.5);
+      const index = (y * width + x) * 4;
+
+      image.data[index] = gray * 0.3;
+      image.data[index + 1] = gray * 0.3;
+      image.data[index + 2] = gray * 0.9;
+      image.data[index + 3] = 180;
+    }
+  }
+
+  noiseOffset += 0.001;
+
+  ctx.putImageData(image, 0, 0);
 }

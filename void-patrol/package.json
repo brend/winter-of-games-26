@@ -11,11 +11,12 @@
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
-		"lint": "oxlint --deny-warnings src vite.config.ts",
-		"lint:fix": "oxlint --fix src vite.config.ts"
+    "lint": "oxlint --deny-warnings src vite.config.ts",
+    "lint:fix": "oxlint --fix src vite.config.ts"
   },
   "dependencies": {
-    "@waldrumpus/orb": "^0.14.0"
+    "@waldrumpus/orb": "^0.14.0",
+    "simplex-noise": "^4.0.3"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
