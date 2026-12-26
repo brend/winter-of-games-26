@@ -45,6 +45,7 @@ jobs:
         run: |
           mkdir -p dist/void-patrol
           cp site/index.html dist/index.html
+          cp -R site/assets dist/
           cp -R void-patrol/dist/. dist/void-patrol/
           test -s dist/void-patrol/index.html
 

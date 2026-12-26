@@ -1,0 +1,42 @@
+body {
+    font-family: sans-serif;
+    color: white;
+    background-color: #002;
+}
+
+a {
+    color: white;
+}
+
+.showcase {
+    padding: 8rem;
+
+    img {
+        width: 50vw;
+        height: auto;
+        border-radius: 36px;
+        border: 1px solid white;
+    }
+
+    h2 {
+        position: absolute;
+        font-size: 4rem;
+        transform: rotate(-30deg) translate(-3rem, -3rem);
+    }
+
+    p {
+        font-size: x-large;
+    }
+}
+
+.visual-placeholder {
+    width: 50vw;
+    height: 20vh;
+    display: grid;
+    place-items: center;
+    user-select: none;
+    border-radius: 36px;
+    border: 1px solid white;
+    font-size: 8rem;
+    color: gray;
+}
