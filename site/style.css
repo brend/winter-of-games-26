@@ -2,6 +2,7 @@ body {
     font-family: sans-serif;
     color: white;
     background-color: #002;
+    padding: 1rem 8rem;
 }
 
 a {
@@ -9,34 +10,35 @@ a {
 }
 
 .showcase {
-    padding: 8rem;
+    h2 {
+        position: absolute;
+        margin-left: 1.5rem;
+    }
 
     img {
-        width: 50vw;
+        width: 70vw;
         height: auto;
         border-radius: 36px;
         border: 1px solid white;
     }
 
-    h2 {
+    .placeholder {
+        position: relative;
+        width: 70vw;
+        height: 20vh;
+        border-radius: 36px;
+        border: 1px solid white;
+    }
+
+    .placeholder::before {
+        content: attr(data-label);
         position: absolute;
-        font-size: 4rem;
-        transform: rotate(-30deg) translate(-3rem, -3rem);
+        inset: 0;
+        display: grid;
+        place-items: center;
+        user-select: none;
+        pointer-events: none;
+        font-size: xx-large;
+        font-weight: bold;
     }
-
-    p {
-        font-size: x-large;
-    }
-}
-
-.visual-placeholder {
-    width: 50vw;
-    height: 20vh;
-    display: grid;
-    place-items: center;
-    user-select: none;
-    border-radius: 36px;
-    border: 1px solid white;
-    font-size: 8rem;
-    color: gray;
 }
