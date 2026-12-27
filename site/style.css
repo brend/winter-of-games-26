@@ -2,21 +2,28 @@ body {
     font-family: sans-serif;
     color: white;
     background-color: #002;
-    padding: 1rem 8rem;
+    padding-top: 1rem;
 }
 
 a {
     color: white;
 }
 
+.arcade {
+    display: grid;
+    place-items: center;
+}
+
 .showcase {
+    --showcase-width: 50vw;
+
     h2 {
         position: absolute;
         margin-left: 1.5rem;
     }
 
     img {
-        width: 70vw;
+        width: var(--showcase-width);
         height: auto;
         border-radius: 36px;
         border: 1px solid white;
@@ -24,7 +31,7 @@ a {
 
     .placeholder {
         position: relative;
-        width: 70vw;
+        width: var(--showcase-width);
         height: 20vh;
         border-radius: 36px;
         border: 1px solid white;
