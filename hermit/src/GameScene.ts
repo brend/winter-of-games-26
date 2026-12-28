@@ -132,9 +132,7 @@ export class GameScene implements Scene {
   }
 
   private beginDragging(x: number, y: number): void {
-    console.log("looking for a card to drag");
     this.draggedCard = this.findCardAt(x, y);
-    console.log("begin", this.draggedCard);
   }
 
   private moveDraggedCard(pointerX: number, pointerY: number): void {
@@ -153,14 +151,6 @@ export class GameScene implements Scene {
     const { card, sourcePile } = this.draggedCard;
     const destinationPile = this.findPile(pointer);
     if (destinationPile) {
-      console.log(
-        "move",
-        card.toString(),
-        "from",
-        sourcePile,
-        "to",
-        destinationPile,
-      );
       this.tableau.moveCard(card, sourcePile, destinationPile);
     }
     this.draggedCard = undefined;
@@ -193,12 +183,39 @@ export class GameScene implements Scene {
   }
 
   private findCardAt(x: number, y: number): DragData | undefined {
-    for (let i = this.tableau.stock().count - 1; i >= 0; --i) {
+    if (
+      inside({ x, y }, stockPosition(), CARD_SIZE) &&
+      this.tableau.stock().count > 0
+    ) {
       const position = stockPosition();
+      return {
+        card: this.tableau.stock().top()!,
+        sourcePile: this.tableau.stock().id,
+        position,
+        pointerOffset: { w: x - position.x, h: y - position.y },
+      };
+    }
+
+    for (
+      let pileIndex = 0;
+      pileIndex < this.tableau.cellPileCount;
+      ++pileIndex
+    ) {
+      const cellPile = this.tableau.cell(pileIndex);
+      const topCard = cellPile.top();
+      if (!topCard) {
+        continue;
+      }
+      const position = cellPosition(
+        pileIndex,
+        this.tableau.cellPileCount,
+        this.width,
+        cellPile.count - 1,
+      );
       if (inside({ x, y }, position, CARD_SIZE)) {
         return {
-          card: this.tableau.stock().get(i),
-          sourcePile: this.tableau.stock().id,
+          card: topCard,
+          sourcePile: cellPile.id,
           position,
           pointerOffset: { w: x - position.x, h: y - position.y },
         };

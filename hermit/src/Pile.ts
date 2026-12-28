@@ -6,6 +6,7 @@ export interface ReadOnlyPile extends Iterable<Card> {
   id: PileId;
   readonly count: number;
   get(index: number): Card;
+  top(): Card | undefined;
 }
 
 export class Pile implements ReadOnlyPile {
@@ -34,6 +35,10 @@ export class Pile implements ReadOnlyPile {
       throw new Error("index out of bounds");
     }
     return this.cards[index];
+  }
+
+  top(): Card | undefined {
+    return this.cards[this.cards.length - 1];
   }
 
   *[Symbol.iterator](): Iterator<Card> {
