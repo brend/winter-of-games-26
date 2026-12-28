@@ -13,6 +13,12 @@ export class GameScene implements Scene {
     private readonly height: number,
     private readonly world: World,
   ) {
+    const spritesheet = new Sprite(
+      "assets/cards.png",
+      { columns: 13, rows: 4 },
+      12,
+    );
+
     this.cards = Card.fullDeck().map(
       ({ suit, rank }) =>
         new Card(
@@ -20,7 +26,7 @@ export class GameScene implements Scene {
           rank,
           new Position(100, 100),
           new Size(11, 16),
-          new Sprite("assets/hearts.png"),
+          spritesheet,
         ),
     );
   }
@@ -30,7 +36,7 @@ export class GameScene implements Scene {
   render(ctx: CanvasRenderingContext2D): void {
     for (const card of this.cards) {
       const p = card.position;
-      card.sprite.render(ctx, p);
+      card.render(ctx, p.x, p.y);
       if (this.showDebugHints) {
         const s = card.size;
         ctx.strokeStyle = "red";

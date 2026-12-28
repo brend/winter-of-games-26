@@ -26,13 +26,19 @@ export enum Rank {
 }
 
 export class Card {
+  private readonly spriteRow: number;
+  private readonly spriteColumn: number;
+
   constructor(
     public readonly suit: Suit,
     public readonly rank: Rank,
     public readonly position: Position,
     public readonly size: Size,
-    public readonly sprite: Sprite,
-  ) {}
+    private readonly spritesheet: Sprite,
+  ) {
+    this.spriteColumn = Object.values(Rank).indexOf(this.rank);
+    this.spriteRow = Object.values(Suit).indexOf(this.suit);
+  }
 
   containsPoint(x: number, y: number): boolean {
     return inside({ x, y }, this.position, this.size);
@@ -40,6 +46,11 @@ export class Card {
 
   toString(): string {
     return `${this.rank} of ${this.suit}`;
+  }
+
+  render(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+    this.spritesheet.setFrame(this.spriteColumn, this.spriteRow);
+    this.spritesheet.render(ctx, x, y);
   }
 
   static fullDeck(): { suit: Suit; rank: Rank }[] {
