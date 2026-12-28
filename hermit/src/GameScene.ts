@@ -1,11 +1,10 @@
-import { Entity, Sprite, World, type Scene } from "@waldrumpus/orb";
-import { createCard } from "./entitites";
-import { Card } from "./cards";
+import { Sprite, World, type Scene } from "@waldrumpus/orb";
+import { Card } from "./Card";
 import { Position, Size } from "./components";
-import { inside } from "./geometry";
 
 export class GameScene implements Scene {
-  private draggedCard?: Entity;
+  private cards: Card[];
+  private draggedCard?: Card;
   private dragOffset?: Size;
   private showDebugHints = false;
 
@@ -14,44 +13,50 @@ export class GameScene implements Scene {
     private readonly height: number,
     private readonly world: World,
   ) {
-    for (const card of Card.all()) {
-      createCard(
-        this.world,
-        card,
-        Math.random() * width,
-        Math.random() * height,
-      );
-    }
+    this.cards = Card.fullDeck().map(
+      ({ suit, rank }) =>
+        new Card(
+          suit,
+          rank,
+          new Position(100, 100),
+          new Size(11, 16),
+          new Sprite("assets/hearts.png"),
+        ),
+    );
   }
 
   update(dt: number): void {}
 
   render(ctx: CanvasRenderingContext2D): void {
-    this.world.each([Sprite, Position, Size], (_, sprite, p, s) => {
-      sprite.render(ctx, p);
+    for (const card of this.cards) {
+      const p = card.position;
+      card.sprite.render(ctx, p);
       if (this.showDebugHints) {
+        const s = card.size;
         ctx.strokeStyle = "red";
         ctx.lineWidth = 0.3;
         ctx.strokeRect(p.x, p.y, s.w, s.h);
       }
-    });
+    }
 
     ctx.fillStyle = "white";
 
     if (this.draggedCard) {
-      const card = this.world.get(this.draggedCard, Card);
-      ctx.fillText(`selected card: ${card}`, 4, 140);
+      ctx.fillText(`selected card: ${this.draggedCard}`, 4, 140);
     } else {
       ctx.fillText(`click on a card to select it`, 4, 140);
     }
   }
 
   onPointerDown(x: number, y: number, event: PointerEvent): void {
+    this.beginDragging(x, y);
+  }
+
+  private beginDragging(x: number, y: number): void {
     const card = this.findCardAt(x, y);
     this.draggedCard = card;
     if (card) {
-      const position = this.world.get(card, Position)!;
-      this.dragOffset = new Size(x - position.x, y - position.y);
+      this.dragOffset = new Size(x - card.position.x, y - card.position.y);
     }
   }
 
@@ -62,10 +67,9 @@ export class GameScene implements Scene {
     }
   }
 
-  private moveCard(card: Entity, pointer: Position): void {
-    const position = this.world.get(card, Position)!;
-    position.x = pointer.x - this.dragOffset!.w;
-    position.y = pointer.y - this.dragOffset!.h;
+  private moveCard(card: Card, pointer: Position): void {
+    card.position.x = pointer.x - this.dragOffset!.w;
+    card.position.y = pointer.y - this.dragOffset!.h;
   }
 
   private dropCard(pointer: Position): void {
@@ -76,14 +80,7 @@ export class GameScene implements Scene {
     this.dropCard({ x, y });
   }
 
-  private findCardAt(x: number, y: number): Entity | undefined {
-    let card: Entity | undefined;
-    this.world.each([Position, Size, Card], (e, p, s) => {
-      if (inside({ x, y }, p, s)) {
-        card = e;
-        return World.BREAK;
-      }
-    });
-    return card;
+  private findCardAt(x: number, y: number): Card | undefined {
+    return this.cards.find((card) => card.containsPoint(x, y));
   }
 }

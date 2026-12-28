@@ -1,4 +1,4 @@
-import { Card } from "./cards";
+import { Card } from "./Card";
 import { Stack } from "./Stack";
 
 const INTERMEDIATE_STACK_COUNT = 7;
