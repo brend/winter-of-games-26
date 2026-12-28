@@ -2,10 +2,12 @@ import { Entity, Sprite, World, type Scene } from "@waldrumpus/orb";
 import { createCard } from "./entitites";
 import { Card } from "./cards";
 import { Position, Size } from "./components";
+import { inside } from "./geometry";
 
 export class GameScene implements Scene {
   private draggedCard?: Entity;
   private dragOffset?: Size;
+  private showDebugHints = false;
 
   constructor(
     private readonly width: number,
@@ -27,9 +29,11 @@ export class GameScene implements Scene {
   render(ctx: CanvasRenderingContext2D): void {
     this.world.each([Sprite, Position, Size], (_, sprite, p, s) => {
       sprite.render(ctx, p);
-      ctx.strokeStyle = "red";
-      ctx.lineWidth = 0.3;
-      ctx.strokeRect(p.x, p.y, s.w, s.h);
+      if (this.showDebugHints) {
+        ctx.strokeStyle = "red";
+        ctx.lineWidth = 0.3;
+        ctx.strokeRect(p.x, p.y, s.w, s.h);
+      }
     });
 
     ctx.fillStyle = "white";
@@ -53,16 +57,23 @@ export class GameScene implements Scene {
 
   onPointerMove(x: number, y: number, event: PointerEvent): void {
     const card = this.draggedCard;
-    if (!card) {
-      return;
+    if (card) {
+      this.moveCard(card, { x, y });
     }
+  }
+
+  private moveCard(card: Entity, pointer: Position): void {
     const position = this.world.get(card, Position)!;
-    position.x = x - this.dragOffset!.w;
-    position.y = y - this.dragOffset!.h;
+    position.x = pointer.x - this.dragOffset!.w;
+    position.y = pointer.y - this.dragOffset!.h;
+  }
+
+  private dropCard(pointer: Position): void {
+    this.draggedCard = undefined;
   }
 
   onPointerUp(x: number, y: number, event: PointerEvent): void {
-    this.draggedCard = undefined;
+    this.dropCard({ x, y });
   }
 
   private findCardAt(x: number, y: number): Entity | undefined {
@@ -75,12 +86,4 @@ export class GameScene implements Scene {
     });
     return card;
   }
-}
-
-function inside(
-  { x, y }: Position,
-  { x: left, y: top }: Position,
-  { w: width, h: height }: Size,
-): boolean {
-  return x >= left && x < left + width && y >= top && y < top + height;
 }
