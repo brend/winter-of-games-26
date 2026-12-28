@@ -1,6 +1,8 @@
 import { Sprite, World, type Scene } from "@waldrumpus/orb";
 import { Card } from "./Card";
 import { Position, Size } from "./components";
+import { drawStackPosition, revealStackPosition } from "./layout";
+import { CARD_SIZE } from "./geometry";
 
 export class GameScene implements Scene {
   private cards: Card[];
@@ -13,18 +15,18 @@ export class GameScene implements Scene {
     private readonly height: number,
     private readonly world: World,
   ) {
-    const spritesheet = new Sprite(
-      "assets/cards.png",
-      { columns: 13, rows: 4 },
-      12,
-    );
+    const spritesheet = new Sprite("assets/cards.png", {
+      columns: 13,
+      rows: 4,
+    });
 
+    let i = 0;
     this.cards = Card.fullDeck().map(
       ({ suit, rank }) =>
         new Card(
           suit,
           rank,
-          new Position(100, 100),
+          drawStackPosition(i++),
           new Size(11, 16),
           spritesheet,
         ),
@@ -34,6 +36,7 @@ export class GameScene implements Scene {
   update(dt: number): void {}
 
   render(ctx: CanvasRenderingContext2D): void {
+    this.renderMarkers(ctx);
     for (const card of this.cards) {
       const p = card.position;
       card.render(ctx, p.x, p.y);
@@ -52,6 +55,13 @@ export class GameScene implements Scene {
     } else {
       ctx.fillText(`click on a card to select it`, 4, 140);
     }
+  }
+
+  private renderMarkers(ctx: CanvasRenderingContext2D): void {
+    ctx.strokeStyle = "aliceblue";
+    ctx.lineWidth = 1;
+    const r = revealStackPosition();
+    ctx.strokeRect(r.x, r.y, CARD_SIZE.w, CARD_SIZE.h);
   }
 
   onPointerDown(x: number, y: number, event: PointerEvent): void {
