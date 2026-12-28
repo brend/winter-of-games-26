@@ -1,9 +1,20 @@
 import { Card } from "./Card";
 
-export class Pile implements Iterable<Card> {
+export type PileId = string;
+
+export interface ReadOnlyPile extends Iterable<Card> {
+  id: PileId;
+  readonly count: number;
+  get(index: number): Card;
+}
+
+export class Pile implements ReadOnlyPile {
   private readonly cards: Card[];
 
-  constructor(cards: Card[] = []) {
+  constructor(
+    public readonly id: PileId,
+    cards: Card[] = [],
+  ) {
     this.cards = [...cards];
   }
 
@@ -27,5 +38,12 @@ export class Pile implements Iterable<Card> {
 
   *[Symbol.iterator](): Iterator<Card> {
     yield* this.cards;
+  }
+
+  remove(card: Card): void {
+    const index = this.cards.indexOf(card);
+    if (index >= 0) {
+      this.cards.splice(index, 1);
+    }
   }
 }

@@ -24,7 +24,7 @@ export function cellPosition(
 ): Point {
   return {
     x: ((pileIndex + 0.5) * worldWidth) / (cellPileCount + 0.5),
-    y: CELL_PILE_Y + cardIndex,
+    y: CELL_PILE_Y + cardIndex * 8,
   };
 }
 

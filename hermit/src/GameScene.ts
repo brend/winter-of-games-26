@@ -9,11 +9,12 @@ import {
 } from "./layout";
 import { CARD_SIZE, inside, Point, Size } from "./geometry";
 import { Tableau } from "./Tableau";
+import { Pile, PileId } from "./Pile";
 
 interface DragData {
   card: Card;
+  sourcePile: PileId;
   position: Point;
-  originalPosition: Point;
   pointerOffset: Size;
 }
 
@@ -65,8 +66,41 @@ export class GameScene implements Scene {
   }
 
   private renderPiles(ctx: CanvasRenderingContext2D): void {
-    for (const card of this.tableau.stock) {
+    // TODO: Draw only a single card, reversed (and only if stock is not empty)
+    for (const card of this.tableau.stock()) {
       this.renderCard(ctx, card, stockPosition());
+    }
+
+    for (const card of this.tableau.waste()) {
+      this.renderCard(ctx, card, wastePosition());
+    }
+
+    for (
+      let pileIndex = 0;
+      pileIndex < this.tableau.cellPileCount;
+      ++pileIndex
+    ) {
+      const cellPile = this.tableau.cell(pileIndex);
+      let cardIndex = 0;
+      for (const card of cellPile) {
+        this.renderCard(
+          ctx,
+          card,
+          cellPosition(
+            pileIndex,
+            this.tableau.cellPileCount,
+            this.width,
+            cardIndex++,
+          ),
+        );
+      }
+    }
+
+    for (let pileIndex = 0; pileIndex < 4; ++pileIndex) {
+      const foundationPile = this.tableau.foundation(pileIndex);
+      for (const card of foundationPile) {
+        this.renderCard(ctx, card, foundationPosition(pileIndex));
+      }
     }
   }
 
@@ -89,14 +123,18 @@ export class GameScene implements Scene {
     this.beginDragging(x, y);
   }
 
+  onPointerMove(x: number, y: number, event: PointerEvent): void {
+    this.moveDraggedCard(x, y);
+  }
+
+  onPointerUp(x: number, y: number, event: PointerEvent): void {
+    this.dropCard({ x, y });
+  }
+
   private beginDragging(x: number, y: number): void {
     console.log("looking for a card to drag");
     this.draggedCard = this.findCardAt(x, y);
     console.log("begin", this.draggedCard);
-  }
-
-  onPointerMove(x: number, y: number, event: PointerEvent): void {
-    this.moveDraggedCard(x, y);
   }
 
   private moveDraggedCard(pointerX: number, pointerY: number): void {
@@ -109,21 +147,59 @@ export class GameScene implements Scene {
   }
 
   private dropCard(pointer: Point): void {
+    if (this.draggedCard === undefined) {
+      return;
+    }
+    const { card, sourcePile } = this.draggedCard;
+    const destinationPile = this.findPile(pointer);
+    if (destinationPile) {
+      console.log(
+        "move",
+        card.toString(),
+        "from",
+        sourcePile,
+        "to",
+        destinationPile,
+      );
+      this.tableau.moveCard(card, sourcePile, destinationPile);
+    }
     this.draggedCard = undefined;
   }
 
-  onPointerUp(x: number, y: number, event: PointerEvent): void {
-    this.dropCard({ x, y });
+  private findPile(position: Point): PileId | undefined {
+    for (
+      let pileIndex = 0;
+      pileIndex < this.tableau.cellPileCount;
+      ++pileIndex
+    ) {
+      if (
+        inside(
+          position,
+          cellPosition(pileIndex, this.tableau.cellPileCount, this.width),
+          CARD_SIZE,
+        )
+      ) {
+        return this.tableau.cell(pileIndex).id;
+      }
+    }
+
+    for (let pileIndex = 0; pileIndex < 4; ++pileIndex) {
+      if (inside(position, foundationPosition(pileIndex), CARD_SIZE)) {
+        return this.tableau.foundation(pileIndex).id;
+      }
+    }
+
+    return undefined;
   }
 
   private findCardAt(x: number, y: number): DragData | undefined {
-    for (let i = this.tableau.stock.count - 1; i >= 0; --i) {
+    for (let i = this.tableau.stock().count - 1; i >= 0; --i) {
       const position = stockPosition();
       if (inside({ x, y }, position, CARD_SIZE)) {
         return {
-          card: this.tableau.stock.get(i),
+          card: this.tableau.stock().get(i),
+          sourcePile: this.tableau.stock().id,
           position,
-          originalPosition: position,
           pointerOffset: { w: x - position.x, h: y - position.y },
         };
       }
