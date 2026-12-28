@@ -1,6 +1,14 @@
-import { Position, Size } from "./components";
+export type Position = {
+  x: number;
+  y: number;
+};
 
-export const CARD_SIZE = new Size(11, 16);
+export type Size = {
+  w: number;
+  h: number;
+};
+
+export const CARD_SIZE: Size = { w: 11, h: 16 };
 
 export function inside(
   { x, y }: Position,

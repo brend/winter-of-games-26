@@ -15,16 +15,20 @@ function makeStacks(n: number): Stack[] {
   return stacks;
 }
 
-export class Game {
-  private readonly drawStack: Stack;
-  private readonly revealStack: Stack;
-  private readonly intermediateStacks: Stack[];
-  private readonly goalStacks: Stack[];
+export class Tableau {
+  private readonly stock: Stack;
+  private readonly waste: Stack;
+  private readonly cells: Stack[];
+  private readonly foundations: Stack[];
 
   constructor(deck: Card[]) {
-    this.drawStack = deck;
-    this.revealStack = new Stack();
-    this.intermediateStacks = makeStacks(INTERMEDIATE_STACK_COUNT);
-    this.goalStacks = makeStacks(SUIT_COUNT);
+    this.stock = deck;
+    this.waste = new Stack();
+    this.cells = makeStacks(INTERMEDIATE_STACK_COUNT);
+    this.foundations = makeStacks(SUIT_COUNT);
+  }
+
+  get cellStackCount(): number {
+    return INTERMEDIATE_STACK_COUNT;
   }
 }

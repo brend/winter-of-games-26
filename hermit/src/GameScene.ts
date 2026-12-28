@@ -1,14 +1,15 @@
 import { Sprite, World, type Scene } from "@waldrumpus/orb";
 import { Card } from "./Card";
-import { Position, Size } from "./components";
-import { drawStackPosition, revealStackPosition } from "./layout";
-import { CARD_SIZE } from "./geometry";
+import { cellPosition, stockPosition, wastePosition } from "./layout";
+import { CARD_SIZE, Position, Size } from "./geometry";
+import { Tableau } from "./Tableau";
 
 export class GameScene implements Scene {
   private cards: Card[];
   private draggedCard?: Card;
   private dragOffset?: Size;
   private showDebugHints = false;
+  private game: Tableau;
 
   constructor(
     private readonly width: number,
@@ -23,20 +24,16 @@ export class GameScene implements Scene {
     let i = 0;
     this.cards = Card.fullDeck().map(
       ({ suit, rank }) =>
-        new Card(
-          suit,
-          rank,
-          drawStackPosition(i++),
-          new Size(11, 16),
-          spritesheet,
-        ),
+        new Card(suit, rank, stockPosition(i++), { w: 11, h: 16 }, spritesheet),
     );
+
+    this.game = new Tableau(this.cards);
   }
 
   update(dt: number): void {}
 
   render(ctx: CanvasRenderingContext2D): void {
-    this.renderMarkers(ctx);
+    this.renderStackMarkers(ctx);
     for (const card of this.cards) {
       const p = card.position;
       card.render(ctx, p.x, p.y);
@@ -47,21 +44,20 @@ export class GameScene implements Scene {
         ctx.strokeRect(p.x, p.y, s.w, s.h);
       }
     }
-
-    ctx.fillStyle = "white";
-
-    if (this.draggedCard) {
-      ctx.fillText(`selected card: ${this.draggedCard}`, 4, 140);
-    } else {
-      ctx.fillText(`click on a card to select it`, 4, 140);
-    }
   }
 
-  private renderMarkers(ctx: CanvasRenderingContext2D): void {
+  private renderStackMarkers(ctx: CanvasRenderingContext2D): void {
+    const stacks: Position[] = [];
+    stacks.push(wastePosition());
+    for (let i = 0; i < this.game.cellStackCount; ++i) {
+      stacks.push(cellPosition(i));
+    }
+
     ctx.strokeStyle = "aliceblue";
-    ctx.lineWidth = 1;
-    const r = revealStackPosition();
-    ctx.strokeRect(r.x, r.y, CARD_SIZE.w, CARD_SIZE.h);
+    ctx.lineWidth = 0.5;
+    for (const { x, y } of stacks) {
+      ctx.strokeRect(x, y, CARD_SIZE.w, CARD_SIZE.h);
+    }
   }
 
   onPointerDown(x: number, y: number, event: PointerEvent): void {
@@ -72,7 +68,7 @@ export class GameScene implements Scene {
     const card = this.findCardAt(x, y);
     this.draggedCard = card;
     if (card) {
-      this.dragOffset = new Size(x - card.position.x, y - card.position.y);
+      this.dragOffset = { w: x - card.position.x, h: y - card.position.y };
     }
   }
 

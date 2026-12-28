@@ -1,6 +1,5 @@
 import { Sprite } from "@waldrumpus/orb";
-import { Position, Size } from "./components";
-import { inside } from "./geometry";
+import { Position, Size, inside } from "./geometry";
 
 export enum Suit {
   Hearts = "Hearts",
