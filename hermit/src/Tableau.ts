@@ -16,13 +16,13 @@ function makePiles(n: number): Pile[] {
 }
 
 export class Tableau {
-  private readonly stock: Pile;
+  public readonly stock: Pile;
   private readonly waste: Pile;
   private readonly cells: Pile[];
   private readonly foundations: Pile[];
 
   constructor(deck: Card[]) {
-    this.stock = deck;
+    this.stock = new Pile(deck);
     this.waste = new Pile();
     this.cells = makePiles(CELL_PILE_COUNT);
     this.foundations = makePiles(SUIT_COUNT);

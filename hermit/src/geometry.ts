@@ -1,4 +1,4 @@
-export type Position = {
+export type Point = {
   x: number;
   y: number;
 };
@@ -11,8 +11,8 @@ export type Size = {
 export const CARD_SIZE: Size = { w: 11, h: 16 };
 
 export function inside(
-  { x, y }: Position,
-  { x: left, y: top }: Position,
+  { x, y }: Point,
+  { x: left, y: top }: Point,
   { w: width, h: height }: Size,
 ): boolean {
   return x >= left && x < left + width && y >= top && y < top + height;
