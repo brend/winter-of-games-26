@@ -1,7 +1,12 @@
 import { Sprite, World, type Scene } from "@waldrumpus/orb";
 import { Card } from "./Card";
-import { cellPosition, stockPosition, wastePosition } from "./layout";
-import { CARD_SIZE, Position, Size } from "./geometry";
+import {
+  cellPosition,
+  foundationPosition,
+  stockPosition,
+  wastePosition,
+} from "./layout";
+import { CARD_SIZE, Position as Point, Size } from "./geometry";
 import { Tableau } from "./Tableau";
 
 export class GameScene implements Scene {
@@ -33,7 +38,7 @@ export class GameScene implements Scene {
   update(dt: number): void {}
 
   render(ctx: CanvasRenderingContext2D): void {
-    this.renderStackMarkers(ctx);
+    this.renderPileMarkers(ctx);
     for (const card of this.cards) {
       const p = card.position;
       card.render(ctx, p.x, p.y);
@@ -46,16 +51,19 @@ export class GameScene implements Scene {
     }
   }
 
-  private renderStackMarkers(ctx: CanvasRenderingContext2D): void {
-    const stacks: Position[] = [];
-    stacks.push(wastePosition());
-    for (let i = 0; i < this.game.cellStackCount; ++i) {
-      stacks.push(cellPosition(i));
+  private renderPileMarkers(ctx: CanvasRenderingContext2D): void {
+    const piles: Point[] = [];
+    piles.push(wastePosition());
+    for (let i = 0; i < this.game.cellPileCount; ++i) {
+      piles.push(cellPosition(i));
+    }
+    for (let i = 0; i < 4; ++i) {
+      piles.push(foundationPosition(i));
     }
 
     ctx.strokeStyle = "aliceblue";
     ctx.lineWidth = 0.5;
-    for (const { x, y } of stacks) {
+    for (const { x, y } of piles) {
       ctx.strokeRect(x, y, CARD_SIZE.w, CARD_SIZE.h);
     }
   }
@@ -79,12 +87,12 @@ export class GameScene implements Scene {
     }
   }
 
-  private moveCard(card: Card, pointer: Position): void {
+  private moveCard(card: Card, pointer: Point): void {
     card.position.x = pointer.x - this.dragOffset!.w;
     card.position.y = pointer.y - this.dragOffset!.h;
   }
 
-  private dropCard(pointer: Position): void {
+  private dropCard(pointer: Point): void {
     this.draggedCard = undefined;
   }
 

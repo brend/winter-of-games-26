@@ -1,18 +1,18 @@
 import { Card } from "./Card";
 import { Pile } from "./Pile";
 
-const INTERMEDIATE_STACK_COUNT = 7;
+const CELL_PILE_COUNT = 7;
 const SUIT_COUNT = 4;
 
-function makeStacks(n: number): Pile[] {
+function makePiles(n: number): Pile[] {
   if (n < 0 || !Number.isSafeInteger(n)) {
     throw new Error("non-negative integer expected");
   }
-  const stacks: Pile[] = [];
-  while (stacks.length < n) {
-    stacks.push(new Pile());
+  const piles: Pile[] = [];
+  while (piles.length < n) {
+    piles.push(new Pile());
   }
-  return stacks;
+  return piles;
 }
 
 export class Tableau {
@@ -24,11 +24,11 @@ export class Tableau {
   constructor(deck: Card[]) {
     this.stock = deck;
     this.waste = new Pile();
-    this.cells = makeStacks(INTERMEDIATE_STACK_COUNT);
-    this.foundations = makeStacks(SUIT_COUNT);
+    this.cells = makePiles(CELL_PILE_COUNT);
+    this.foundations = makePiles(SUIT_COUNT);
   }
 
-  get cellStackCount(): number {
-    return INTERMEDIATE_STACK_COUNT;
+  get cellPileCount(): number {
+    return CELL_PILE_COUNT;
   }
 }
