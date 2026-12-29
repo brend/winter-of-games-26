@@ -23,13 +23,18 @@ interface DragData {
 export class GameScene implements Scene {
   private draggedPile?: DragData;
   private tableau: Tableau;
-  private cardSprites: Sprite;
+  private readonly cardSprites: Sprite;
+  private readonly emptySprite: Sprite;
 
-  constructor(private readonly width: number) {
+  constructor(
+    private readonly width: number,
+    private readonly height: number,
+  ) {
     this.cardSprites = new Sprite("assets/cards.png", {
       columns: 13,
       rows: 4,
     });
+    this.emptySprite = new Sprite("assets/empty.png");
     const deck = fullDeck();
     shuffle(deck);
     this.tableau = new Tableau(deck);
@@ -38,6 +43,8 @@ export class GameScene implements Scene {
   update(_dt: number): void {}
 
   render(ctx: CanvasRenderingContext2D): void {
+    ctx.fillStyle = "#825645";
+    ctx.fillRect(0, 0, this.width, this.height);
     this.renderPileMarkers(ctx);
     this.renderPiles(ctx);
   }
@@ -49,7 +56,7 @@ export class GameScene implements Scene {
       this.tableau.cellPileCount,
       this.width,
     )) {
-      ctx.strokeRect(x, y, CARD_SIZE.w, CARD_SIZE.h);
+      this.emptySprite.render(ctx, x, y);
     }
   }
 
