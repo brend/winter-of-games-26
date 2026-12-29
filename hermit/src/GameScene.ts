@@ -186,6 +186,7 @@ export class GameScene implements Scene {
   }
 
   private findCardAt(x: number, y: number): DragData | undefined {
+    // TODO: This should be the waste pile
     if (
       inside({ x, y }, stockPosition(), CARD_SIZE) &&
       this.tableau.stock().count > 0
@@ -205,23 +206,22 @@ export class GameScene implements Scene {
       ++pileIndex
     ) {
       const cellPile = this.tableau.cell(pileIndex);
-      const topCard = cellPile.top();
-      if (!topCard) {
-        continue;
-      }
-      const position = cellPosition(
-        pileIndex,
-        this.tableau.cellPileCount,
-        this.width,
-        cellPile.count - 1,
-      );
-      if (inside({ x, y }, position, CARD_SIZE)) {
-        return {
-          card: topCard,
-          sourcePile: cellPile.id,
-          position,
-          pointerOffset: { w: x - position.x, h: y - position.y },
-        };
+
+      for (let cardIndex = cellPile.count - 1; cardIndex >= 0; --cardIndex) {
+        const position = cellPosition(
+          pileIndex,
+          this.tableau.cellPileCount,
+          this.width,
+          cardIndex,
+        );
+        if (inside({ x, y }, position, CARD_SIZE)) {
+          return {
+            card: cellPile.get(cardIndex),
+            sourcePile: cellPile.id,
+            position,
+            pointerOffset: { w: x - position.x, h: y - position.y },
+          };
+        }
       }
     }
 
