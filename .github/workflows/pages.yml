@@ -27,7 +27,9 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: void-patrol/package-lock.json
+          cache-dependency-path: |
+            void-patrol/package-lock.json
+            hermit/package-lock.json
 
       - name: Install Void Patrol dependencies
         working-directory: void-patrol
@@ -41,14 +43,24 @@ jobs:
         working-directory: void-patrol
         run: npm run build
 
+      - name: Install Hermit dependencies
+        working-directory: hermit
+        run: npm ci
+
+      - name: Build Hermit
+        working-directory: hermit
+        run: npm run build
+
       - name: Assemble the site
         run: |
-          mkdir -p dist/void-patrol
+          mkdir -p dist/void-patrol dist/hermit
           cp site/index.html dist/index.html
           cp site/style.css dist/style.css
           cp -R site/assets dist/
           cp -R void-patrol/dist/. dist/void-patrol/
+          cp -R hermit/dist/. dist/hermit/
           test -s dist/void-patrol/index.html
+          test -s dist/hermit/index.html
 
       - name: Upload Pages artifact
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
