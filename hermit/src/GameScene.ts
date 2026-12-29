@@ -12,6 +12,7 @@ import { CARD_SIZE, inside, Point, Size } from "./geometry";
 import { Tableau } from "./Tableau";
 import { Pile, PileId, ReadOnlyPile } from "./Pile";
 import { shuffle } from "./shuffle";
+import { Colors } from "./colors";
 
 interface DragData {
   pile: ReadOnlyPile;
@@ -43,10 +44,14 @@ export class GameScene implements Scene {
   update(_dt: number): void {}
 
   render(ctx: CanvasRenderingContext2D): void {
-    ctx.fillStyle = "#825645";
-    ctx.fillRect(0, 0, this.width, this.height);
+    this.renderBackground(ctx);
     this.renderPileMarkers(ctx);
     this.renderPiles(ctx);
+  }
+
+  private renderBackground(ctx: CanvasRenderingContext2D): void {
+    ctx.fillStyle = Colors.Background;
+    ctx.fillRect(0, 0, this.width, this.height);
   }
 
   private renderPileMarkers(ctx: CanvasRenderingContext2D): void {
