@@ -17,3 +17,9 @@ export function inside(
 ): boolean {
   return x >= left && x < left + width && y >= top && y < top + height;
 }
+
+export function interpolate(a: Point, b: Point, progress: number): Point {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  return { x: a.x + dx * progress, y: a.y + dy * progress };
+}

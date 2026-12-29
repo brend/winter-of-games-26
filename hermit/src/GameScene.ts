@@ -13,6 +13,7 @@ import { Tableau } from "./Tableau";
 import { Pile, PileId, ReadOnlyPile } from "./Pile";
 import { shuffle } from "./shuffle";
 import { Colors } from "./colors";
+import { Animation } from "./Animation";
 
 interface DragData {
   pile: ReadOnlyPile;
@@ -27,6 +28,7 @@ export class GameScene implements Scene {
   private readonly cardSprites: Sprite;
   private readonly emptySprite: Sprite;
   private readonly backSprite: Sprite;
+  private readonly animations: Animation[] = [];
 
   constructor(
     private readonly width: number,
@@ -43,7 +45,15 @@ export class GameScene implements Scene {
     this.tableau = new Tableau(deck);
   }
 
-  update(_dt: number): void {}
+  update(dt: number): void {
+    this.updateAnimations(dt);
+  }
+
+  private updateAnimations(dt: number): void {
+    for (const animation of this.animations) {
+      animation.update(dt);
+    }
+  }
 
   render(ctx: CanvasRenderingContext2D): void {
     this.renderBackground(ctx);

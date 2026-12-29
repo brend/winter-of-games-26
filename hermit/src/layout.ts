@@ -44,6 +44,7 @@ export function getPilePositions(
   worldWidth: number,
 ): Point[] {
   const piles: Point[] = [];
+  piles.push(stockPosition());
   piles.push(wastePosition());
   for (let i = 0; i < cellPileCount; ++i) {
     piles.push(cellPosition(i, cellPileCount, worldWidth));

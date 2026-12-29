@@ -157,6 +157,14 @@ export class Tableau {
     const card = this.stockPile.pop();
     if (card) {
       this.wastePile.push(card);
+    } else {
+      this.shuffleWasteBackIntoStock();
+    }
+  }
+
+  private shuffleWasteBackIntoStock(): void {
+    while (this.wastePile.count > 0) {
+      this.stockPile.push(this.wastePile.pop()!);
     }
   }
 }
