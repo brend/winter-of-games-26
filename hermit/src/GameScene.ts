@@ -224,5 +224,22 @@ export class GameScene implements Scene {
         };
       }
     }
+
+    for (let pileIndex = 0; pileIndex < 4; ++pileIndex) {
+      const foundationPile = this.tableau.foundation(pileIndex);
+      const topCard = foundationPile.top();
+      if (!topCard) {
+        continue;
+      }
+      const position = foundationPosition(pileIndex);
+      if (inside({ x, y }, position, CARD_SIZE)) {
+        return {
+          card: topCard,
+          sourcePile: foundationPile.id,
+          position,
+          pointerOffset: { w: x - position.x, h: y - position.y },
+        };
+      }
+    }
   }
 }
