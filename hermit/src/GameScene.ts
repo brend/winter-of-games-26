@@ -157,27 +157,38 @@ export class GameScene implements Scene {
       return;
     }
     const { pile, sourcePile } = this.draggedPile;
-    const destinationPile = this.findPile(pointer);
+    const destinationPile = this.findPileForDropping(pointer);
     if (destinationPile) {
       this.tableau.movePile(pile, sourcePile, destinationPile);
     }
     this.draggedPile = undefined;
   }
 
-  private findPile(position: Point): PileId | undefined {
+  private findPileForDropping(position: Point): PileId | undefined {
     for (
       let pileIndex = 0;
       pileIndex < this.tableau.cellPileCount;
       ++pileIndex
     ) {
-      if (
-        inside(
-          position,
-          cellPosition(pileIndex, this.tableau.cellPileCount, this.width),
-          CARD_SIZE,
-        )
+      for (
+        let cardIndex = 0;
+        cardIndex <= this.tableau.cell(pileIndex).count;
+        ++cardIndex
       ) {
-        return this.tableau.cell(pileIndex).id;
+        if (
+          inside(
+            position,
+            cellPosition(
+              pileIndex,
+              this.tableau.cellPileCount,
+              this.width,
+              cardIndex,
+            ),
+            CARD_SIZE,
+          )
+        ) {
+          return this.tableau.cell(pileIndex).id;
+        }
       }
     }
 
