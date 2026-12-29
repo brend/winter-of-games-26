@@ -26,6 +26,16 @@ export class Tableau {
     this.wastePile = new Pile("waste");
     this.cellPiles = makePiles(CELL_PILE_COUNT, "cell");
     this.foundationPiles = makePiles(SUIT_COUNT, "foundation");
+    this.deal();
+  }
+
+  private deal(): void {
+    for (let i = 0; i < CELL_PILE_COUNT; ++i) {
+      const cellPile = this.cellPiles[i];
+      while (cellPile.count < i + 1) {
+        cellPile.push(this.stockPile.pop()!);
+      }
+    }
   }
 
   stock(): ReadOnlyPile {
