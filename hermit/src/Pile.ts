@@ -43,6 +43,10 @@ export class Pile implements ReadOnlyPile {
     return this.cards[this.cards.length - 1];
   }
 
+  pop(): Card | undefined {
+    return this.cards.pop();
+  }
+
   *[Symbol.iterator](): Iterator<Card> {
     yield* this.cards;
   }

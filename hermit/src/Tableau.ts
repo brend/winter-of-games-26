@@ -152,4 +152,11 @@ export class Tableau {
     }
     return undefined;
   }
+
+  unveilStockCard(): void {
+    const card = this.stockPile.pop();
+    if (card) {
+      this.wastePile.push(card);
+    }
+  }
 }

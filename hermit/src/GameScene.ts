@@ -26,6 +26,7 @@ export class GameScene implements Scene {
   private tableau: Tableau;
   private readonly cardSprites: Sprite;
   private readonly emptySprite: Sprite;
+  private readonly backSprite: Sprite;
 
   constructor(
     private readonly width: number,
@@ -36,6 +37,7 @@ export class GameScene implements Scene {
       rows: 4,
     });
     this.emptySprite = new Sprite("assets/empty.png");
+    this.backSprite = new Sprite("assets/back.png");
     const deck = fullDeck();
     shuffle(deck);
     this.tableau = new Tableau(deck);
@@ -66,9 +68,8 @@ export class GameScene implements Scene {
   }
 
   private renderPiles(ctx: CanvasRenderingContext2D): void {
-    // TODO: Draw only a single card, reversed (and only if stock is not empty)
-    for (const card of this.tableau.stock()) {
-      this.renderCard(ctx, card, stockPosition());
+    if (this.tableau.stock().count > 0) {
+      this.backSprite.render(ctx, stockPosition());
     }
 
     for (const card of this.tableau.waste()) {
@@ -133,7 +134,11 @@ export class GameScene implements Scene {
   }
 
   onPointerDown(x: number, y: number): void {
-    this.beginDragging(x, y);
+    if (this.isInsideStock(x, y)) {
+      this.unveilStockCard();
+    } else {
+      this.beginDragging(x, y);
+    }
   }
 
   onPointerMove(x: number, y: number): void {
@@ -207,15 +212,14 @@ export class GameScene implements Scene {
   }
 
   private findCardAt(x: number, y: number): DragData | undefined {
-    // TODO: This should be the waste pile
     if (
-      inside({ x, y }, stockPosition(), CARD_SIZE) &&
-      this.tableau.stock().count > 0
+      inside({ x, y }, wastePosition(), CARD_SIZE) &&
+      this.tableau.waste().count > 0
     ) {
-      const position = stockPosition();
+      const position = wastePosition();
       return {
-        pile: new Pile("drag", [this.tableau.stock().top()!]),
-        sourcePile: this.tableau.stock().id,
+        pile: new Pile("drag", [this.tableau.waste().top()!]),
+        sourcePile: this.tableau.waste().id,
         position,
         pointerOffset: { w: x - position.x, h: y - position.y },
       };
@@ -262,5 +266,13 @@ export class GameScene implements Scene {
         };
       }
     }
+  }
+
+  private isInsideStock(x: number, y: number): boolean {
+    return inside({ x, y }, stockPosition(), CARD_SIZE);
+  }
+
+  private unveilStockCard(): void {
+    this.tableau.unveilStockCard();
   }
 }
