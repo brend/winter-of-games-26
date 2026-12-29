@@ -28,7 +28,7 @@ export class GameScene implements Scene {
   private readonly cardSprites: Sprite;
   private readonly emptySprite: Sprite;
   private readonly backSprite: Sprite;
-  private readonly animations: Animation[] = [];
+  private animations: Animation[] = [];
 
   constructor(
     private readonly width: number,
@@ -53,6 +53,9 @@ export class GameScene implements Scene {
     for (const animation of this.animations) {
       animation.update(dt);
     }
+    this.animations = this.animations.filter(
+      (animation) => !animation.isFinished,
+    );
   }
 
   render(ctx: CanvasRenderingContext2D): void {
