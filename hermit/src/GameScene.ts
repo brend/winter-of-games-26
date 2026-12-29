@@ -1,5 +1,5 @@
-import { Sprite, World, type Scene } from "@waldrumpus/orb";
-import { Card, fullDeck, Rank, Suit } from "./Card";
+import { Sprite, type Scene } from "@waldrumpus/orb";
+import { Card, fullDeck, Suit } from "./Card";
 import {
   cellPosition,
   foundationPosition,
@@ -9,7 +9,7 @@ import {
 } from "./layout";
 import { CARD_SIZE, inside, Point, Size } from "./geometry";
 import { Tableau } from "./Tableau";
-import { Pile, PileId } from "./Pile";
+import { PileId } from "./Pile";
 import { shuffle } from "./shuffle";
 
 interface DragData {
@@ -24,11 +24,7 @@ export class GameScene implements Scene {
   private tableau: Tableau;
   private cardSprites: Sprite;
 
-  constructor(
-    private readonly width: number,
-    private readonly height: number,
-    private readonly world: World,
-  ) {
+  constructor(private readonly width: number) {
     this.cardSprites = new Sprite("assets/cards.png", {
       columns: 13,
       rows: 4,
@@ -38,7 +34,7 @@ export class GameScene implements Scene {
     this.tableau = new Tableau(deck);
   }
 
-  update(dt: number): void {}
+  update(_dt: number): void {}
 
   render(ctx: CanvasRenderingContext2D): void {
     this.renderPileMarkers(ctx);
@@ -122,15 +118,15 @@ export class GameScene implements Scene {
     this.cardSprites.render(ctx, position);
   }
 
-  onPointerDown(x: number, y: number, event: PointerEvent): void {
+  onPointerDown(x: number, y: number): void {
     this.beginDragging(x, y);
   }
 
-  onPointerMove(x: number, y: number, event: PointerEvent): void {
+  onPointerMove(x: number, y: number): void {
     this.moveDraggedCard(x, y);
   }
 
-  onPointerUp(x: number, y: number, event: PointerEvent): void {
+  onPointerUp(x: number, y: number): void {
     this.dropCard({ x, y });
   }
 
