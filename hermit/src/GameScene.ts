@@ -10,6 +10,7 @@ import {
 import { CARD_SIZE, inside, Point, Size } from "./geometry";
 import { Tableau } from "./Tableau";
 import { Pile, PileId } from "./Pile";
+import { shuffle } from "./shuffle";
 
 interface DragData {
   card: Card;
@@ -32,7 +33,9 @@ export class GameScene implements Scene {
       columns: 13,
       rows: 4,
     });
-    this.tableau = new Tableau(fullDeck());
+    const deck = fullDeck();
+    shuffle(deck);
+    this.tableau = new Tableau(deck);
   }
 
   update(dt: number): void {}
@@ -113,7 +116,7 @@ export class GameScene implements Scene {
     if (card === this.draggedCard?.card && !renderIfDragged) {
       return;
     }
-    const spriteColumn = Object.values(Rank).indexOf(card.rank);
+    const spriteColumn = card.rank - 1;
     const spriteRow = Object.values(Suit).indexOf(card.suit);
     this.cardSprites.setFrame(spriteColumn, spriteRow);
     this.cardSprites.render(ctx, position);

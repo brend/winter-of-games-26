@@ -6,19 +6,24 @@ export enum Suit {
 }
 
 export enum Rank {
-  Ace = "Ace",
-  Two = "Two",
-  Three = "Three",
-  Four = "Four",
-  Five = "Five",
-  Six = "Six",
-  Seven = "Seven",
-  Eight = "Eight",
-  Nine = "Nine",
-  Ten = "Ten",
-  Jack = "Jack",
-  Queen = "Queen",
-  King = "King",
+  Ace = 1,
+  Two = 2,
+  Three = 3,
+  Four = 4,
+  Five = 5,
+  Six = 6,
+  Seven = 7,
+  Eight = 8,
+  Nine = 9,
+  Ten = 10,
+  Jack = 11,
+  Queen = 12,
+  King = 13,
+}
+
+export enum Color {
+  Red,
+  Black,
 }
 
 export class Card {
@@ -30,13 +35,27 @@ export class Card {
   toString(): string {
     return `${this.rank} of ${this.suit}`;
   }
+
+  get color(): Color {
+    switch (this.suit) {
+      case Suit.Hearts:
+      case Suit.Diamonds:
+        return Color.Red;
+      default:
+        return Color.Black;
+    }
+  }
+
+  sameColor(other: Card): boolean {
+    return this.color === other.color;
+  }
 }
 
 export function fullDeck(): Card[] {
   const cards: { suit: Suit; rank: Rank }[] = [];
   for (const suit of Object.keys(Suit)) {
-    for (const rank of Object.keys(Rank)) {
-      cards.push({ suit: suit as Suit, rank: rank as Rank });
+    for (let rank = Rank.Ace; rank <= Rank.King; ++rank) {
+      cards.push({ suit: suit as Suit, rank });
     }
   }
   return cards.map(({ suit, rank }) => new Card(suit, rank));

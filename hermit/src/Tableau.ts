@@ -1,4 +1,4 @@
-import { Card } from "./Card";
+import { Card, Rank } from "./Card";
 import { Pile, PileId, ReadOnlyPile } from "./Pile";
 
 const CELL_PILE_COUNT = 7;
@@ -62,17 +62,66 @@ export class Tableau {
     return CELL_PILE_COUNT;
   }
 
-  moveCard(card: Card, sourcePile: PileId, destinationPile: PileId): void {
-    const pileA = this.getPile(sourcePile);
-    const pileB = this.getPile(destinationPile);
-    if (pileA === undefined || pileB === undefined) {
-      return;
+  moveCard(card: Card, source: PileId, destination: PileId): boolean {
+    const sourcePile = this.getPile(source);
+    const destinationPile = this.getPile(destination);
+    if (sourcePile === undefined) {
+      throw new Error("unknown source pile ID");
     }
-    // TODO: check if move is legal
-    console.log("I'm doing it", pileA, pileB);
-    pileA.remove(card);
-    pileB.push(card);
-    console.log("I did it", pileA, pileB);
+    if (destinationPile === undefined) {
+      throw new Error("unknown destination pile ID");
+    }
+    if (!this.moveIsLegal(card, sourcePile, destinationPile)) {
+      return false;
+    }
+    sourcePile.remove(card);
+    destinationPile.push(card);
+    return true;
+  }
+
+  private moveIsLegal(
+    card: Card,
+    source: ReadOnlyPile,
+    destination: ReadOnlyPile,
+  ): boolean {
+    if (source.id === destination.id) {
+      return false;
+    }
+
+    if (this.isCell(destination.id)) {
+      // requirements
+      // card color != destination top card color (what if empty?)
+      if (destination.count > 0 && card.sameColor(destination.top()!)) {
+        return false;
+      }
+      // card rank == destination top card rank - 1 (what if empty?)
+      if (destination.count > 0 && card.rank !== destination.top()!.rank - 1) {
+        return false;
+      }
+    }
+
+    if (this.isFoundation(destination.id)) {
+      // requirements
+      // card suit == destination top card suit (what if empty?)
+      if (destination.count > 0 && !card.sameColor(destination.top()!)) {
+        return false;
+      }
+      // card rank == destination top card rank + 1 (what if empty?)
+      const topCardRank = destination.top()?.rank ?? Rank.Ace - 1;
+      if (card.rank !== topCardRank + 1) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  private isCell(id: PileId): boolean {
+    return id.startsWith("cell_");
+  }
+
+  private isFoundation(id: PileId): boolean {
+    return id.startsWith("foundation_");
   }
 
   private getPile(id: PileId): Pile | undefined {
@@ -82,13 +131,13 @@ export class Tableau {
     if (id === "waste") {
       return this.wastePile;
     }
-    if (id.startsWith("cell_")) {
+    if (this.isCell(id)) {
       const index = Number(id.substring("cell_".length));
       return index >= 0 && index < this.cellPileCount
         ? this.cellPiles[index]
         : undefined;
     }
-    if (id.startsWith("foundation_")) {
+    if (this.isFoundation(id)) {
       const index = Number(id.substring("foundation_".length));
       return index >= 0 && index < 4 ? this.foundationPiles[index] : undefined;
     }
