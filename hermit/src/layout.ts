@@ -28,6 +28,13 @@ export function cellPosition(
   };
 }
 
+export function draggedPosition(position: Point, cardIndex: number): Point {
+  return {
+    x: position.x,
+    y: position.y + cardIndex * 8,
+  };
+}
+
 export function foundationPosition(pileIndex: number): Point {
   return { x: FOUNDATION_PILE_X + (pileIndex + 1) * 20, y: FOUNDATION_PILE_Y };
 }

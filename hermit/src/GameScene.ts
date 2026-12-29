@@ -2,6 +2,7 @@ import { Sprite, type Scene } from "@waldrumpus/orb";
 import { Card, fullDeck, Suit } from "./Card";
 import {
   cellPosition,
+  draggedPosition,
   foundationPosition,
   getPilePositions,
   stockPosition,
@@ -9,18 +10,18 @@ import {
 } from "./layout";
 import { CARD_SIZE, inside, Point, Size } from "./geometry";
 import { Tableau } from "./Tableau";
-import { PileId } from "./Pile";
+import { Pile, PileId, ReadOnlyPile } from "./Pile";
 import { shuffle } from "./shuffle";
 
 interface DragData {
-  card: Card;
+  pile: ReadOnlyPile;
   sourcePile: PileId;
   position: Point;
   pointerOffset: Size;
 }
 
 export class GameScene implements Scene {
-  private draggedCard?: DragData;
+  private draggedPile?: DragData;
   private tableau: Tableau;
   private cardSprites: Sprite;
 
@@ -39,18 +40,6 @@ export class GameScene implements Scene {
   render(ctx: CanvasRenderingContext2D): void {
     this.renderPileMarkers(ctx);
     this.renderPiles(ctx);
-    this.renderDraggedCard(ctx);
-  }
-
-  private renderDraggedCard(ctx: CanvasRenderingContext2D): void {
-    if (this.draggedCard) {
-      this.renderCard(
-        ctx,
-        this.draggedCard.card,
-        this.draggedCard.position,
-        true,
-      );
-    }
   }
 
   private renderPileMarkers(ctx: CanvasRenderingContext2D): void {
@@ -101,6 +90,19 @@ export class GameScene implements Scene {
         this.renderCard(ctx, card, foundationPosition(pileIndex));
       }
     }
+
+    const dragPile = this.draggedPile?.pile;
+    const dragPosition = this.draggedPile?.position;
+    if (dragPile !== undefined && dragPosition !== undefined) {
+      for (let cardIndex = 0; cardIndex < dragPile.count; ++cardIndex) {
+        this.renderCard(
+          ctx,
+          dragPile.get(cardIndex),
+          draggedPosition(dragPosition, cardIndex),
+          true,
+        );
+      }
+    }
   }
 
   private renderCard(
@@ -109,7 +111,7 @@ export class GameScene implements Scene {
     position: Point,
     renderIfDragged = false,
   ): void {
-    if (card === this.draggedCard?.card && !renderIfDragged) {
+    if (!renderIfDragged && this.draggedPile?.pile.contains(card)) {
       return;
     }
     const spriteColumn = card.rank - 1;
@@ -131,11 +133,11 @@ export class GameScene implements Scene {
   }
 
   private beginDragging(x: number, y: number): void {
-    this.draggedCard = this.findCardAt(x, y);
+    this.draggedPile = this.findCardAt(x, y);
   }
 
   private moveDraggedCard(pointerX: number, pointerY: number): void {
-    const draggedCard = this.draggedCard;
+    const draggedCard = this.draggedPile;
     if (draggedCard === undefined) {
       return;
     }
@@ -144,15 +146,15 @@ export class GameScene implements Scene {
   }
 
   private dropCard(pointer: Point): void {
-    if (this.draggedCard === undefined) {
+    if (this.draggedPile === undefined) {
       return;
     }
-    const { card, sourcePile } = this.draggedCard;
+    const { pile, sourcePile } = this.draggedPile;
     const destinationPile = this.findPile(pointer);
     if (destinationPile) {
-      this.tableau.moveCard(card, sourcePile, destinationPile);
+      this.tableau.movePile(pile, sourcePile, destinationPile);
     }
-    this.draggedCard = undefined;
+    this.draggedPile = undefined;
   }
 
   private findPile(position: Point): PileId | undefined {
@@ -189,7 +191,7 @@ export class GameScene implements Scene {
     ) {
       const position = stockPosition();
       return {
-        card: this.tableau.stock().top()!,
+        pile: new Pile("drag", [this.tableau.stock().top()!]),
         sourcePile: this.tableau.stock().id,
         position,
         pointerOffset: { w: x - position.x, h: y - position.y },
@@ -212,7 +214,7 @@ export class GameScene implements Scene {
         );
         if (inside({ x, y }, position, CARD_SIZE)) {
           return {
-            card: cellPile.get(cardIndex),
+            pile: cellPile.copySuffix(cardIndex, "drag"),
             sourcePile: cellPile.id,
             position,
             pointerOffset: { w: x - position.x, h: y - position.y },
@@ -230,7 +232,7 @@ export class GameScene implements Scene {
       const position = foundationPosition(pileIndex);
       if (inside({ x, y }, position, CARD_SIZE)) {
         return {
-          card: topCard,
+          pile: new Pile("drag", [topCard]),
           sourcePile: foundationPile.id,
           position,
           pointerOffset: { w: x - position.x, h: y - position.y },

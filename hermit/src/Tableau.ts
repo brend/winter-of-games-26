@@ -79,6 +79,15 @@ export class Tableau {
     return true;
   }
 
+  movePile(pile: ReadOnlyPile, source: PileId, destination: PileId): boolean {
+    for (const card of pile) {
+      if (!this.moveCard(card, source, destination)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   private moveIsLegal(
     card: Card,
     source: ReadOnlyPile,

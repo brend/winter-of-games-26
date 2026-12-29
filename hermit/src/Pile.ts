@@ -7,6 +7,8 @@ export interface ReadOnlyPile extends Iterable<Card> {
   readonly count: number;
   get(index: number): Card;
   top(): Card | undefined;
+  contains(card: Card): boolean;
+  copySuffix(cardIndex: number, id: PileId): ReadOnlyPile;
 }
 
 export class Pile implements ReadOnlyPile {
@@ -50,5 +52,19 @@ export class Pile implements ReadOnlyPile {
     if (index >= 0) {
       this.cards.splice(index, 1);
     }
+  }
+
+  contains(card: Card): boolean {
+    return this.cards.some((c) => c.suit === card.suit && c.rank === card.rank);
+  }
+
+  copySuffix(cardIndex: number, id: PileId): ReadOnlyPile {
+    const cards: Card[] = [];
+
+    for (let i = cardIndex; i < this.count; ++i) {
+      cards.push(this.get(i));
+    }
+
+    return new Pile(id, cards);
   }
 }
