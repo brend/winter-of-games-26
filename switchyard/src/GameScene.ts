@@ -77,14 +77,14 @@ export class GameScene implements Scene {
 
   private processCars(): void {
     const arrivedCars = this.world
-      .query([Position, Track, PathFollower, Car])
+      .query([Position, Track, PathFollower, Color, Car])
       .filter(
         ([_, carPosition, track]) =>
           distance(carPosition, this.world.get(track.destination, Position)!) <=
           EPSILON,
       );
 
-    for (const [car, position, track, follower] of arrivedCars) {
+    for (const [car, position, track, follower, carColor] of arrivedCars) {
       this.world.remove(car, track);
       this.world.remove(car, follower);
       const destinationPosition = this.world.get(track.destination, Position)!;
@@ -95,7 +95,13 @@ export class GameScene implements Scene {
         this.world.add(car, junction.outgoingTrack);
         this.world.add(car, new PathFollower(junction.outgoingTrack.path));
       } else {
-        throw new Error("not implemented");
+        const yardColor = this.world.get(track.destination, Color)!;
+        if (yardColor.value === carColor.value) {
+          console.log("you scored a point");
+        } else {
+          console.log("you made a mistake");
+        }
+        // TODO: Destroy car
       }
     }
   }
