@@ -1,5 +1,14 @@
 import { Path } from "./Path";
 
+export class Car {}
+
+export class Yard {}
+
+export class Junction {
+  public setting = 0;
+  constructor(public readonly settingCount: number) {}
+}
+
 export class Position {
   constructor(
     public x: number,
@@ -14,10 +23,6 @@ export class Position {
 export class Color {
   constructor(public readonly value: string) {}
 }
-
-export class Car {}
-
-export class Yard {}
 
 export class PathFollower {
   constructor(
