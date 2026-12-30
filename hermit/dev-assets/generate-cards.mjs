@@ -68,17 +68,22 @@ for (const [row, suit] of suits.entries()) {
       card.writeUInt32BE(color, ((y + dy) * width + x) * 4);
     }
 
-    // Center 3×5 glyphs, with a one-pixel gap for the two-digit rank.
-    const rankWidth = rank.length * 4 - 1;
-    const startX = Math.floor((width - rankWidth) / 2);
-    for (const [i, character] of [...rank].entries()) {
-      for (const [y, line] of glyphs[character].entries()) {
+    // Center the rank, with a one-pixel gap between glyphs.
+    const rankGlyphs = [...rank].map((character) => glyphs[character]);
+    const rankWidth = rankGlyphs.reduce(
+      (sum, glyph) => sum + glyph[0].length,
+      rankGlyphs.length - 1,
+    );
+    let glyphX = Math.floor((width - rankWidth) / 2);
+    for (const glyph of rankGlyphs) {
+      for (const [y, line] of glyph.entries()) {
         for (const [x, pixel] of [...line].entries()) {
           if (pixel === "1") {
-            card.writeUInt32BE(ink, ((y + 1) * width + startX + i * 4 + x) * 4);
+            card.writeUInt32BE(ink, ((y + 1) * width + glyphX + x) * 4);
           }
         }
       }
+      glyphX += glyph[0].length + 1;
     }
 
     for (let y = 0; y < height; y++) {
