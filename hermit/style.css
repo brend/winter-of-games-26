@@ -16,4 +16,5 @@ body {
     max-width: 100%;
     height: auto !important;
     image-rendering: pixelated;
+    touch-action: none;
 }
