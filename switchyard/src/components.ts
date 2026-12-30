@@ -12,17 +12,23 @@ export class Position {
 }
 
 export class Color {
-  constructor(public value: string) {}
+  constructor(public readonly value: string) {}
 }
 
 export class Car {}
 
+export class Yard {}
+
 export class PathFollower {
   constructor(
-    public path: Path,
+    public readonly path: Path,
     public distance = 0,
     public speed = 100,
   ) {}
 }
 
 export class DestinationJunction {}
+
+export class DestinationYard {
+  constructor(public readonly color: string) {}
+}

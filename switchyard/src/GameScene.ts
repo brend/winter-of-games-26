@@ -3,8 +3,10 @@ import {
   Car,
   Color,
   DestinationJunction,
+  DestinationYard,
   PathFollower,
   Position,
+  Yard,
 } from "./components";
 import { Path } from "./Path";
 
@@ -18,7 +20,7 @@ function distance(a: Position, b: Position): number {
 
 export class GameScene implements Scene {
   private readonly origin: Entity;
-  private readonly destinations: Entity[] = [];
+  private readonly yards = new Map<string, Entity>();
   private readonly spawnTimer = new Timer(3);
 
   constructor(
@@ -32,8 +34,10 @@ export class GameScene implements Scene {
     );
     const colors = ["red", "blue", "yellow"];
     for (let i = 0; i < colors.length; ++i) {
-      this.destinations.push(
+      this.yards.set(
+        colors[i],
         world.create(
+          new Yard(),
           new Color(colors[i]),
           new Position(width - 40, ((i + 0.5) * height) / colors.length),
         ),
@@ -44,24 +48,51 @@ export class GameScene implements Scene {
   update(dt: number): void {
     this.spawn(dt);
     this.moveCars(dt);
-    this.switchCars();
+    this.switchCarsGoingToJunction();
+    this.processCarsGoingToYard();
   }
 
-  private switchCars(): void {
+  private switchCarsGoingToJunction(): void {
     const switchedCars = this.world
-      .query([Position, PathFollower, DestinationJunction])
+      .query([Position, PathFollower, Color, DestinationJunction])
       .filter(
         ([_, p]) =>
           distance(p, new Position(this.width / 2, this.height / 2)) < EPSILON,
       );
 
-    for (const [car, position, follower] of switchedCars) {
-      console.log("switching", car);
+    for (const [car, position, follower, color] of switchedCars) {
       this.world.remove(car, follower);
+      const yard = this.yards.get(color.value);
+      if (!yard) {
+        throw new Error("no yard found with color " + color.value);
+      }
+      const yardPosition = this.world.get(yard, Position)!;
       const path = new Path(
-        `M ${position.x} ${position.y} L ${this.width} ${0}`,
+        `M ${position.x} ${position.y} L ${yardPosition.x} ${yardPosition.y}`,
       );
       this.world.add(car, new PathFollower(path));
+      this.world.add(car, new DestinationYard(color.value));
+    }
+  }
+
+  private processCarsGoingToYard(): void {
+    const switchedCars = this.world
+      .query([Position, DestinationYard, Color])
+      .filter(([_, p, d]) => {
+        const yardPosition = this.world.get(
+          this.yards.get(d.color)!,
+          Position,
+        )!;
+        return distance(p, yardPosition) < EPSILON;
+      });
+
+    for (const [car, _, yard, carColor] of switchedCars) {
+      if (yard.color === carColor.value) {
+        console.log(`${carColor.value} car arrived!`);
+      } else {
+        console.log(`oh no! ${carColor.value} in the ${yard.color}} yard!`);
+      }
+      this.world.destroy(car);
     }
   }
 
@@ -80,7 +111,7 @@ export class GameScene implements Scene {
       return;
     }
     const origin = this.world.get(this.origin, Position)!;
-    const color = "yellow";
+    const color = ["red", "blue", "yellow"][Math.floor(Math.random() * 3)];
     const path = new Path(
       `M ${origin.x} ${origin.y} L ${this.width / 2} ${origin.y}`,
     );
