@@ -84,6 +84,8 @@ export class GameScene implements Scene {
           EPSILON,
       );
 
+    const finishedCars: Entity[] = [];
+
     for (const [car, position, track, follower, carColor] of arrivedCars) {
       this.world.remove(car, track);
       this.world.remove(car, follower);
@@ -101,8 +103,12 @@ export class GameScene implements Scene {
         } else {
           console.log("you made a mistake");
         }
-        // TODO: Destroy car
+        finishedCars.push(car);
       }
+    }
+
+    for (const car of finishedCars) {
+      this.world.destroy(car);
     }
   }
 
