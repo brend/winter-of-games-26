@@ -1,23 +1,13 @@
-import type { Scene } from "@waldrumpus/orb";
+import type { Scene, World } from "@waldrumpus/orb";
 
 export class GameScene implements Scene {
-  private elapsed = 0;
-
   constructor(
     private readonly width: number,
     private readonly height: number,
+    private readonly world: World,
   ) {}
 
-  update(dt: number): void {
-    this.elapsed += dt;
-  }
+  update(dt: number): void {}
 
-  render(ctx: CanvasRenderingContext2D): void {
-    const size = 16;
-    const x = (this.width - size) / 2 + Math.sin(this.elapsed * 2) * 40;
-    const y = (this.height - size) / 2;
-
-    ctx.fillStyle = "#7dd3fc";
-    ctx.fillRect(Math.round(x), y, size, size);
-  }
+  render(ctx: CanvasRenderingContext2D): void {}
 }
