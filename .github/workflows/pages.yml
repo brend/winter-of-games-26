@@ -30,6 +30,7 @@ jobs:
           cache-dependency-path: |
             void-patrol/package-lock.json
             hermit/package-lock.json
+            switchyard/package-lock.json
 
       - name: Install Void Patrol dependencies
         working-directory: void-patrol
@@ -51,16 +52,26 @@ jobs:
         working-directory: hermit
         run: npm run build
 
+      - name: Install Switchyard dependencies
+        working-directory: switchyard
+        run: npm ci
+
+      - name: Build Switchyard
+        working-directory: switchyard
+        run: npm run build
+
       - name: Assemble the site
         run: |
-          mkdir -p dist/void-patrol dist/hermit
+          mkdir -p dist/void-patrol dist/hermit dist/switchyard
           cp site/index.html dist/index.html
           cp site/style.css dist/style.css
           cp -R site/assets dist/
           cp -R void-patrol/dist/. dist/void-patrol/
           cp -R hermit/dist/. dist/hermit/
+          cp -R switchyard/dist/. dist/switchyard/
           test -s dist/void-patrol/index.html
           test -s dist/hermit/index.html
+          test -s dist/switchyard/index.html
 
       - name: Upload Pages artifact
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
