@@ -8,6 +8,7 @@ body {
 
 #container {
     max-width: min(100%, calc(100dvh * var(--scene-aspect)));
+    overflow: hidden;
 }
 
 #gameViewport {
