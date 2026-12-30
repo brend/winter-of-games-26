@@ -95,6 +95,10 @@ export class GameScene implements Scene {
       ++pileIndex
     ) {
       const cellPile = this.tableau.cell(pileIndex);
+      const visibleCount =
+        this.draggedPile?.sourcePile === cellPile.id
+          ? cellPile.count - this.draggedPile.pile.count
+          : cellPile.count;
       let cardIndex = 0;
       for (const card of cellPile) {
         this.renderCard(
@@ -106,6 +110,7 @@ export class GameScene implements Scene {
             this.width,
             cardIndex++,
           ),
+          { showTopEdge: visibleCount > 1 },
         );
       }
     }
@@ -125,7 +130,7 @@ export class GameScene implements Scene {
           ctx,
           dragPile.get(cardIndex),
           draggedPosition(dragPosition, cardIndex),
-          true,
+          { renderIfDragged: true, showTopEdge: dragPile.count > 1 },
         );
       }
     }
@@ -135,7 +140,10 @@ export class GameScene implements Scene {
     ctx: CanvasRenderingContext2D,
     card: Card,
     position: Point,
-    renderIfDragged = false,
+    {
+      renderIfDragged = false,
+      showTopEdge = false,
+    }: { renderIfDragged?: boolean; showTopEdge?: boolean } = {},
   ): void {
     if (!renderIfDragged && this.draggedPile?.pile.contains(card)) {
       return;
@@ -144,6 +152,10 @@ export class GameScene implements Scene {
     const spriteRow = Object.values(Suit).indexOf(card.suit);
     this.cardSprites.setFrame(spriteColumn, spriteRow);
     this.cardSprites.render(ctx, position);
+    if (showTopEdge && this.cardSprites.ready) {
+      ctx.fillStyle = Colors.CardTopEdge;
+      ctx.fillRect(position.x + 1, position.y, CARD_SIZE.w - 2, 1);
+    }
   }
 
   onPointerDown(x: number, y: number): void {
