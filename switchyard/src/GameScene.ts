@@ -2,11 +2,10 @@ import { Timer, type Entity, type Scene, type World } from "@waldrumpus/orb";
 import {
   Car,
   Color,
-  DestinationJunction,
-  DestinationYard,
   Junction,
   PathFollower,
   Position,
+  Track,
   Yard,
 } from "./components";
 import { Path } from "./Path";
@@ -24,6 +23,7 @@ export class GameScene implements Scene {
   private readonly junction: Entity;
   private readonly yards = new Map<string, Entity>();
   private readonly spawnTimer = new Timer(3);
+  private readonly yardColors = ["red", "blue", "yellow"];
 
   constructor(
     private readonly width: number,
@@ -35,73 +35,68 @@ export class GameScene implements Scene {
       new Color("white"),
     );
 
-    const colors = ["red", "blue", "yellow"];
-    for (let i = 0; i < colors.length; ++i) {
+    for (let i = 0; i < this.yardColors.length; ++i) {
       this.yards.set(
-        colors[i],
+        this.yardColors[i],
         world.create(
           new Yard(),
-          new Color(colors[i]),
-          new Position(width - 40, ((i + 0.5) * height) / colors.length),
+          new Color(this.yardColors[i]),
+          new Position(
+            width - 40,
+            ((i + 0.5) * height) / this.yardColors.length,
+          ),
         ),
       );
     }
 
+    const junctionPosition = new Position(width / 2, height / 2);
+    const tracks: Track[] = [];
+    for (const yard of this.yards.values()) {
+      const yardPosition = this.world.get(yard, Position)!;
+      tracks.push(
+        new Track(
+          new Path(
+            `M ${junctionPosition.x} ${junctionPosition.y} L ${yardPosition.x} ${yardPosition.y}`,
+          ),
+          yard,
+        ),
+      );
+    }
     this.junction = world.create(
-      new Position(width / 2, height / 2),
+      junctionPosition,
       new Color("gray"),
-      new Junction(colors.length),
+      new Junction(tracks),
     );
   }
 
   update(dt: number): void {
     this.spawn(dt);
     this.moveCars(dt);
-    this.switchCarsGoingToJunction();
-    this.processCarsGoingToYard();
+    this.processCars();
   }
 
-  private switchCarsGoingToJunction(): void {
-    const switchedCars = this.world
-      .query([Position, PathFollower, Color, DestinationJunction])
+  private processCars(): void {
+    const arrivedCars = this.world
+      .query([Position, Track, PathFollower, Car])
       .filter(
-        ([_, p]) =>
-          distance(p, new Position(this.width / 2, this.height / 2)) < EPSILON,
+        ([_, carPosition, track]) =>
+          distance(carPosition, this.world.get(track.destination, Position)!) <=
+          EPSILON,
       );
 
-    for (const [car, position, follower, color] of switchedCars) {
+    for (const [car, position, track, follower] of arrivedCars) {
+      this.world.remove(car, track);
       this.world.remove(car, follower);
-      const yard = this.yards.get(color.value);
-      if (!yard) {
-        throw new Error("no yard found with color " + color.value);
-      }
-      const yardPosition = this.world.get(yard, Position)!;
-      const path = new Path(
-        `M ${position.x} ${position.y} L ${yardPosition.x} ${yardPosition.y}`,
-      );
-      this.world.add(car, new PathFollower(path));
-      this.world.add(car, new DestinationYard(color.value));
-    }
-  }
-
-  private processCarsGoingToYard(): void {
-    const switchedCars = this.world
-      .query([Position, DestinationYard, Color])
-      .filter(([_, p, d]) => {
-        const yardPosition = this.world.get(
-          this.yards.get(d.color)!,
-          Position,
-        )!;
-        return distance(p, yardPosition) < EPSILON;
-      });
-
-    for (const [car, _, yard, carColor] of switchedCars) {
-      if (yard.color === carColor.value) {
-        console.log(`${carColor.value} car arrived!`);
+      const destinationPosition = this.world.get(track.destination, Position)!;
+      position.x = destinationPosition.x;
+      position.y = destinationPosition.y;
+      if (track.destination === this.junction) {
+        const junction = this.world.get(this.junction, Junction)!;
+        this.world.add(car, junction.outgoingTrack);
+        this.world.add(car, new PathFollower(junction.outgoingTrack.path));
       } else {
-        console.log(`oh no! ${carColor.value} in the ${yard.color}} yard!`);
+        throw new Error("not implemented");
       }
-      this.world.destroy(car);
     }
   }
 
@@ -114,22 +109,26 @@ export class GameScene implements Scene {
     }
   }
 
+  private randomColor(): Color {
+    const color = ["red", "blue", "yellow"][Math.floor(Math.random() * 3)];
+    return new Color(color);
+  }
+
   private spawn(dt: number): void {
     this.spawnTimer.advance(dt);
     if (!this.spawnTimer.isOver) {
       return;
     }
     const origin = this.world.get(this.origin, Position)!;
-    const color = ["red", "blue", "yellow"][Math.floor(Math.random() * 3)];
     const path = new Path(
       `M ${origin.x} ${origin.y} L ${this.width / 2} ${origin.y}`,
     );
     this.world.create(
       new Car(),
-      new DestinationJunction(),
-      origin.copy(),
-      new Color(color),
+      new Track(path, this.junction),
       new PathFollower(path),
+      origin.copy(),
+      this.randomColor(),
     );
     this.spawnTimer.reset();
   }
@@ -158,20 +157,18 @@ export class GameScene implements Scene {
       ctx.ellipse(p.x, p.y, OBJECT_SIZE, OBJECT_SIZE, 0, 0, 2 * Math.PI);
       ctx.fill();
       ctx.strokeStyle = "white";
-      for (let i = 0; i < j.settingCount; ++i) {
+      const blargl = 3;
+      for (let i = 0; i < blargl; ++i) {
         ctx.beginPath();
         ctx.moveTo(p.x, p.y);
-        ctx.lineTo(this.width - 40, ((i + 0.5) * this.height) / j.settingCount);
+        ctx.lineTo(this.width - 40, ((i + 0.5) * this.height) / blargl);
         ctx.stroke();
       }
       ctx.lineWidth = 3;
       ctx.strokeStyle = "purple";
       ctx.beginPath();
       ctx.moveTo(p.x, p.y);
-      ctx.lineTo(
-        this.width - 40,
-        ((j.setting + 0.5) * this.height) / j.settingCount,
-      );
+      ctx.lineTo(this.width - 40, ((j.setting + 0.5) * this.height) / blargl);
       ctx.stroke();
     }
   }
@@ -179,8 +176,9 @@ export class GameScene implements Scene {
   onPointerDown(x: number, y: number): void {
     const junctionPosition = this.world.get(this.junction, Position)!;
     if (inside({ x, y }, junctionPosition)) {
+      const blargl = 3;
       const junction = this.world.get(this.junction, Junction)!;
-      junction.setting = (junction.setting + 1) % junction.settingCount;
+      junction.setting = (junction.setting + 1) % blargl;
     }
   }
 }

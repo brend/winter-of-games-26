@@ -1,4 +1,12 @@
+import { Entity } from "@waldrumpus/orb";
 import { Path } from "./Path";
+
+export class Track {
+  constructor(
+    public readonly path: Path,
+    public readonly destination: Entity,
+  ) {}
+}
 
 export class Car {}
 
@@ -6,7 +14,13 @@ export class Yard {}
 
 export class Junction {
   public setting = 0;
-  constructor(public readonly settingCount: number) {}
+  constructor(public readonly tracks: Track[]) {}
+  get outgoingTrack(): Track {
+    return this.tracks[this.setting];
+  }
+  switch(): void {
+    this.setting = (this.setting + 1) % this.tracks.length;
+  }
 }
 
 export class Position {
@@ -30,10 +44,4 @@ export class PathFollower {
     public distance = 0,
     public speed = 100,
   ) {}
-}
-
-export class DestinationJunction {}
-
-export class DestinationYard {
-  constructor(public readonly color: string) {}
 }
