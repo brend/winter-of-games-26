@@ -8,9 +8,9 @@ import {
   Track,
 } from "./components";
 import { createCar, createJunction } from "./entities";
-import { EPSILON } from "./geometry";
 import { Path } from "./Path";
 
+export const EPSILON = 1;
 const FRAME_COLOR = "#181818";
 const BOARD_COLOR = "#1c2523";
 const GUIDE_COLOR = "#55605a";
@@ -182,7 +182,11 @@ export class GameScene implements Scene {
     this.renderJunctions(ctx);
     ctx.fillStyle = COUNTER_COLOR;
     ctx.font = "24px monospace";
-    ctx.fillText(`DELIVERED: ${String(this.delivered).padStart(3, "0")}`, 47, 58);
+    ctx.fillText(
+      `DELIVERED: ${String(this.delivered).padStart(3, "0")}`,
+      47,
+      58,
+    );
   }
 
   private renderBackground(ctx: CanvasRenderingContext2D): void {
@@ -297,7 +301,13 @@ export class GameScene implements Scene {
       ctx.rotate(follower.heading);
       ctx.fillStyle = color.value;
       ctx.beginPath();
-      ctx.roundRect(-car.length / 2, -CAR_HEIGHT / 2, car.length, CAR_HEIGHT, 8);
+      ctx.roundRect(
+        -car.length / 2,
+        -CAR_HEIGHT / 2,
+        car.length,
+        CAR_HEIGHT,
+        8,
+      );
       ctx.fill();
       ctx.restore();
     }
