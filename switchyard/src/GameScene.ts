@@ -98,8 +98,11 @@ export class GameScene implements Scene {
       position.y = destinationPosition.y;
       if (track.destination === this.junction) {
         const junction = this.world.get(this.junction, Junction)!;
-        this.world.add(car, junction.outgoingTrack);
-        this.world.add(car, new PathFollower(junction.outgoingTrack.path));
+        this.world.add(car, junction.tracks[junction.setting]);
+        this.world.add(
+          car,
+          new PathFollower(junction.tracks[junction.setting].path),
+        );
       } else {
         const yardColor = this.world.get(track.destination, Color)!;
         if (yardColor.value === carColor.value) {
