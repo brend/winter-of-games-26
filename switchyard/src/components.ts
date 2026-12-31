@@ -15,9 +15,6 @@ export class Yard {}
 export class Junction {
   public setting = 0;
   constructor(public readonly tracks: Track[]) {}
-  get outgoingTrack(): Track {
-    return this.tracks[this.setting];
-  }
   switch(): void {
     this.setting = (this.setting + 1) % this.tracks.length;
   }

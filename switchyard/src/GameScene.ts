@@ -14,6 +14,10 @@ const OBJECT_SIZE = 32;
 const OBJECT_SIZE_2 = OBJECT_SIZE / 2;
 const EPSILON = 1;
 
+const BACKGROUND_COLOR = "#1c2523";
+const TRACK_COLOR = "#89948c";
+const HIGHLIGHT_COLOR = "#7dc79c";
+
 function distance(a: Position, b: Position): number {
   return Math.hypot(b.x - a.x, b.y - a.y);
 }
@@ -146,17 +150,8 @@ export class GameScene implements Scene {
   }
 
   render(ctx: CanvasRenderingContext2D): void {
-    for (const [_, p, c] of this.world.iterate([Position, Color], {
-      without: [Junction],
-    })) {
-      ctx.fillStyle = c.value;
-      ctx.fillRect(
-        p.x - OBJECT_SIZE_2,
-        p.y - OBJECT_SIZE_2,
-        OBJECT_SIZE,
-        OBJECT_SIZE,
-      );
-    }
+    ctx.fillStyle = BACKGROUND_COLOR;
+    ctx.fillRect(0, 0, this.width, this.height);
 
     for (const [_, p, c, j] of this.world.iterate([
       Position,
@@ -168,20 +163,39 @@ export class GameScene implements Scene {
       ctx.beginPath();
       ctx.ellipse(p.x, p.y, OBJECT_SIZE, OBJECT_SIZE, 0, 0, 2 * Math.PI);
       ctx.fill();
-      ctx.strokeStyle = "white";
-      const blargl = 3;
-      for (let i = 0; i < blargl; ++i) {
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(this.width - 40, ((i + 0.5) * this.height) / blargl);
-        ctx.stroke();
+      for (let i = 0; i < j.tracks.length; ++i) {
+        ctx.strokeStyle = TRACK_COLOR;
+        ctx.lineWidth = 31;
+        j.tracks[i].path.stroke(ctx);
       }
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "purple";
+
+      for (let i = 0; i < j.tracks.length; ++i) {
+        ctx.strokeStyle = BACKGROUND_COLOR;
+        ctx.lineWidth = 19;
+        j.tracks[i].path.stroke(ctx);
+      }
+
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = HIGHLIGHT_COLOR;
       ctx.beginPath();
       ctx.moveTo(p.x, p.y);
-      ctx.lineTo(this.width - 40, ((j.setting + 0.5) * this.height) / blargl);
+      ctx.lineTo(
+        this.width - 40,
+        ((j.setting + 0.5) * this.height) / j.tracks.length,
+      );
       ctx.stroke();
+    }
+
+    for (const [_, p, c] of this.world.iterate([Position, Color], {
+      without: [Junction],
+    })) {
+      ctx.fillStyle = c.value;
+      ctx.fillRect(
+        p.x - OBJECT_SIZE_2,
+        p.y - OBJECT_SIZE_2,
+        OBJECT_SIZE,
+        OBJECT_SIZE,
+      );
     }
   }
 

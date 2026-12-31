@@ -15,4 +15,8 @@ export class Path {
     // const length = this.svgPath.getTotalLength();
     return this.svgPath.getPointAtLength(distance);
   }
+
+  stroke(ctx: CanvasRenderingContext2D): void {
+    ctx.stroke(this.path2d);
+  }
 }
