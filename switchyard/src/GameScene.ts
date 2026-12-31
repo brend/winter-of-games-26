@@ -6,13 +6,17 @@ import {
   PathFollower,
   Position,
   Track,
-  Yard,
 } from "./components";
-import { Path } from "./Path";
-
-const OBJECT_SIZE = 32;
-const OBJECT_SIZE_2 = OBJECT_SIZE / 2;
-const EPSILON = 1;
+import { createCar, createJunction } from "./entities";
+import {
+  EPSILON,
+  OBJECT_SIZE,
+  OBJECT_SIZE_2,
+  TRACK_WIDTH,
+  TRACK_WIDTH_2,
+  TRACK_WIDTH_4,
+  inside,
+} from "./geometry";
 
 const BACKGROUND_COLOR = "#1c2523";
 const TRACK_COLOR = "#89948c";
@@ -24,8 +28,6 @@ function distance(a: Position, b: Position): number {
 
 export class GameScene implements Scene {
   private readonly origin: Entity;
-  private readonly junction: Entity;
-  private readonly yards = new Map<string, Entity>();
   private readonly spawnTimer = new Timer(3);
   private readonly yardColors = ["red", "blue", "yellow"];
 
@@ -34,42 +36,32 @@ export class GameScene implements Scene {
     private readonly height: number,
     private readonly world: World,
   ) {
-    this.origin = world.create(
-      new Position(40, height / 2),
-      new Color("white"),
-    );
-
+    // final destinations ("yards") have a color and no outgoing tracks
+    const yards: Entity[] = [];
     for (let i = 0; i < this.yardColors.length; ++i) {
-      this.yards.set(
-        this.yardColors[i],
-        world.create(
-          new Yard(),
-          new Color(this.yardColors[i]),
-          new Position(
-            width - 40,
-            ((i + 0.5) * height) / this.yardColors.length,
-          ),
-        ),
+      const position = new Position(
+        width - 40,
+        ((i + 0.5) * height) / this.yardColors.length,
       );
+      const color = new Color(this.yardColors[i]);
+      yards.push(createJunction(world, position, color, []));
     }
 
+    // switchyard has the yards as its destination
     const junctionPosition = new Position(width / 2, height / 2);
-    const tracks: Track[] = [];
-    for (const yard of this.yards.values()) {
-      const yardPosition = this.world.get(yard, Position)!;
-      tracks.push(
-        new Track(
-          new Path(
-            `M ${junctionPosition.x} ${junctionPosition.y} L ${yardPosition.x} ${yardPosition.y}`,
-          ),
-          yard,
-        ),
-      );
-    }
-    this.junction = world.create(
+    const switchyard = createJunction(
+      world,
       junctionPosition,
       new Color("gray"),
-      new Junction(tracks),
+      yards,
+    );
+
+    // the origin has the switchyard as its destination
+    this.origin = createJunction(
+      world,
+      new Position(-OBJECT_SIZE, height / 2),
+      new Color("white"),
+      [switchyard],
     );
   }
 
@@ -96,8 +88,9 @@ export class GameScene implements Scene {
       const destinationPosition = this.world.get(track.destination, Position)!;
       position.x = destinationPosition.x;
       position.y = destinationPosition.y;
-      if (track.destination === this.junction) {
-        const junction = this.world.get(this.junction, Junction)!;
+
+      if (this.isSwitchyard(track.destination)) {
+        const junction = this.world.get(track.destination, Junction)!;
         this.world.add(car, junction.tracks[junction.setting]);
         this.world.add(
           car,
@@ -117,6 +110,14 @@ export class GameScene implements Scene {
     for (const car of finishedCars) {
       this.world.destroy(car);
     }
+  }
+
+  private isSwitchyard(e: Entity): boolean {
+    const junction = this.world.get(e, Junction);
+    if (!junction) {
+      throw new Error("not a junction");
+    }
+    return junction.tracks.length > 0;
   }
 
   private moveCars(dt: number): void {
@@ -139,23 +140,52 @@ export class GameScene implements Scene {
       return;
     }
     const origin = this.world.get(this.origin, Position)!;
-    const path = new Path(
-      `M ${origin.x} ${origin.y} L ${this.width / 2} ${origin.y}`,
-    );
-    this.world.create(
-      new Car(),
-      new Track(path, this.junction),
-      new PathFollower(path),
-      origin.copy(),
-      this.randomColor(),
-    );
+    // const path = new Path(
+    //   `M ${origin.x} ${origin.y} L ${this.width / 2} ${origin.y}`,
+    // );
+    const junction = this.world.get(this.origin, Junction)!;
+    const track = junction.tracks[0];
+
+    createCar(this.world, origin.copy(), this.randomColor(), track);
     this.spawnTimer.reset();
   }
 
   render(ctx: CanvasRenderingContext2D): void {
+    this.renderBackground(ctx);
+    this.renderTracks(ctx);
+    this.renderJunctions(ctx);
+    this.renderCars(ctx);
+  }
+
+  private renderBackground(ctx: CanvasRenderingContext2D): void {
     ctx.fillStyle = BACKGROUND_COLOR;
     ctx.fillRect(0, 0, this.width, this.height);
+  }
 
+  private renderTracks(ctx: CanvasRenderingContext2D): void {
+    for (const [_, j] of this.world.iterate([Junction])) {
+      for (const track of j.tracks) {
+        ctx.strokeStyle = TRACK_COLOR;
+        ctx.lineWidth = TRACK_WIDTH;
+        track.path.stroke(ctx);
+      }
+
+      for (const track of j.tracks) {
+        ctx.strokeStyle = BACKGROUND_COLOR;
+        ctx.lineWidth = TRACK_WIDTH_2;
+        track.path.stroke(ctx);
+      }
+
+      const selectedTrack = j.tracks[j.setting];
+      if (selectedTrack) {
+        ctx.lineWidth = TRACK_WIDTH_4;
+        ctx.strokeStyle = HIGHLIGHT_COLOR;
+        selectedTrack.path.stroke(ctx);
+      }
+    }
+  }
+
+  private renderJunctions(ctx: CanvasRenderingContext2D): void {
     for (const [_, p, c, j] of this.world.iterate([
       Position,
       Color,
@@ -166,57 +196,34 @@ export class GameScene implements Scene {
       ctx.beginPath();
       ctx.ellipse(p.x, p.y, OBJECT_SIZE, OBJECT_SIZE, 0, 0, 2 * Math.PI);
       ctx.fill();
-      for (let i = 0; i < j.tracks.length; ++i) {
-        ctx.strokeStyle = TRACK_COLOR;
-        ctx.lineWidth = 31;
-        j.tracks[i].path.stroke(ctx);
-      }
-
-      for (let i = 0; i < j.tracks.length; ++i) {
-        ctx.strokeStyle = BACKGROUND_COLOR;
-        ctx.lineWidth = 19;
-        j.tracks[i].path.stroke(ctx);
-      }
-
-      ctx.lineWidth = 7;
-      ctx.strokeStyle = HIGHLIGHT_COLOR;
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-      ctx.lineTo(
-        this.width - 40,
-        ((j.setting + 0.5) * this.height) / j.tracks.length,
-      );
-      ctx.stroke();
     }
+  }
 
-    for (const [_, p, c] of this.world.iterate([Position, Color], {
-      without: [Junction],
-    })) {
-      ctx.fillStyle = c.value;
-      ctx.fillRect(
-        p.x - OBJECT_SIZE_2,
-        p.y - OBJECT_SIZE_2,
-        OBJECT_SIZE,
-        OBJECT_SIZE,
-      );
+  private renderCars(ctx: CanvasRenderingContext2D): void {
+    for (const [_, position, color, follower] of this.world.iterate([
+      Position,
+      Color,
+      PathFollower,
+      Car,
+    ])) {
+      const carAngle = follower.angle;
+      ctx.save();
+      ctx.translate(position.x, position.y);
+      ctx.rotate(carAngle);
+      ctx.fillStyle = color.value;
+      ctx.fillRect(-OBJECT_SIZE_2, -OBJECT_SIZE_2, OBJECT_SIZE, OBJECT_SIZE);
+      ctx.restore();
     }
   }
 
   onPointerDown(x: number, y: number): void {
-    const junctionPosition = this.world.get(this.junction, Position)!;
-    if (inside({ x, y }, junctionPosition)) {
-      const blargl = 3;
-      const junction = this.world.get(this.junction, Junction)!;
-      junction.setting = (junction.setting + 1) % blargl;
+    for (const [_, position, junction] of this.world.iterate([
+      Position,
+      Junction,
+    ])) {
+      if (inside({ x, y }, position)) {
+        junction.switch();
+      }
     }
   }
-}
-
-interface Point {
-  x: number;
-  y: number;
-}
-
-function inside(a: Point, b: Point): boolean {
-  return Math.hypot(b.x - a.x, b.y - a.y) <= OBJECT_SIZE_2;
 }

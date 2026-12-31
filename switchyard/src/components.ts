@@ -10,8 +10,6 @@ export class Track {
 
 export class Car {}
 
-export class Yard {}
-
 export class Junction {
   public setting = 0;
   constructor(public readonly tracks: Track[]) {}
@@ -41,4 +39,8 @@ export class PathFollower {
     public distance = 0,
     public speed = 100,
   ) {}
+
+  get angle(): number {
+    return this.path.angleAtDistance(this.distance);
+  }
 }
