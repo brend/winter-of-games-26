@@ -16,7 +16,7 @@ export class Path {
     return this.svgPath.getPointAtLength(distance);
   }
 
-  angleAtDistance(distance: number): number {
+  tangentAngleAtDistance(distance: number): number {
     const length = this.svgPath.getTotalLength();
     const d = Math.max(0, Math.min(distance, length));
     const delta = 0.5;

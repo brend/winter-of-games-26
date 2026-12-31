@@ -206,7 +206,7 @@ export class GameScene implements Scene {
       PathFollower,
       Car,
     ])) {
-      const carAngle = follower.angle;
+      const carAngle = follower.heading;
       ctx.save();
       ctx.translate(position.x, position.y);
       ctx.rotate(carAngle);

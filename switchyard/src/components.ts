@@ -40,7 +40,7 @@ export class PathFollower {
     public speed = 100,
   ) {}
 
-  get angle(): number {
-    return this.path.angleAtDistance(this.distance);
+  get heading(): number {
+    return this.path.tangentAngleAtDistance(this.distance);
   }
 }
