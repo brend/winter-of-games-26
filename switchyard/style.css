@@ -3,7 +3,7 @@ body {
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  background: #0b1020;
+  background: #181818;
 }
 
 #container {
@@ -14,5 +14,4 @@ body {
   display: block;
   max-width: 100%;
   height: auto !important;
-  image-rendering: pixelated;
 }

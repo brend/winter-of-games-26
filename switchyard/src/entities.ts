@@ -8,22 +8,21 @@ import {
   Track,
 } from "./components";
 import { Path } from "./Path";
-import path from "path";
 
 export function createJunction(
   world: World,
   position: Position,
   color: Color,
   destinations: Entity[],
+  createPath = (start: Position, end: Position) =>
+    new Path(`M ${start.x} ${start.y} L ${end.x} ${end.y}`),
 ): Entity {
   const outgoingTracks: Track[] = [];
   for (const destination of destinations) {
     const destinationPosition = world.get(destination, Position)!;
     outgoingTracks.push(
       new Track(
-        new Path(
-          `M ${position.x} ${position.y} L ${destinationPosition.x} ${destinationPosition.y}`,
-        ),
+        createPath(position, destinationPosition),
         destination,
       ),
     );
@@ -36,9 +35,10 @@ export function createCar(
   position: Position,
   color: Color,
   track: Track,
+  length: number,
 ): Entity {
   return world.create(
-    new Car(),
+    new Car(length),
     track,
     new PathFollower(track.path),
     position,

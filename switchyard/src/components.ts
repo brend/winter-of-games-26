@@ -8,7 +8,9 @@ export class Track {
   ) {}
 }
 
-export class Car {}
+export class Car {
+  constructor(public readonly length: number) {}
+}
 
 export class Junction {
   public setting = 0;
