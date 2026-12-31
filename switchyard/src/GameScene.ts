@@ -7,8 +7,8 @@ import {
   Position,
   Track,
 } from "./components";
-import { createCar, createJunction } from "./entities";
-import { Path } from "./Path";
+import { createCar } from "./entities";
+import { createLevel, type LevelDefinition } from "./levels";
 
 export const EPSILON = 1;
 const FRAME_COLOR = "#181818";
@@ -19,7 +19,7 @@ const TRACK_BED_COLOR = "#222b25";
 const SWITCH_FACE_COLOR = "#35423c";
 const SWITCH_MARK_COLOR = "#e2e9e3";
 const COUNTER_COLOR = "#afbbb3";
-const YARD_COLORS = ["#7dc79c", "#8baac8", "#e0aa71"];
+const SWITCH_ROUTE_COLOR = "#c4cec7";
 const BOARD_INSET_X = 11.5;
 const BOARD_INSET_Y = 10.5;
 const BOARD_RADIUS = 19;
@@ -28,24 +28,10 @@ const TRACK_BED_WIDTH = 16.5;
 const HIGHLIGHT_WIDTH = 5;
 const SWITCH_RADIUS = 33.5;
 const SWITCH_RIM_WIDTH = 4.75;
-const YARD_SPACING = 119;
 const YARD_WIDTH = 45;
 const YARD_HEIGHT = 67;
 const CAR_LENGTHS = [83, 52, 69];
 const CAR_HEIGHT = 38;
-
-function branchPath(start: Position, end: Position): Path {
-  const approachX = end.x - 110;
-  const rise = end.y - start.y;
-  const bendX = start.x + (approachX - start.x) * 0.39;
-  const bendY = start.y + rise * 0.61;
-  return new Path(
-    `M ${start.x} ${start.y}
-     C ${start.x + 46} ${start.y}, ${bendX - 30} ${bendY - rise * 0.33}, ${bendX} ${bendY}
-     S ${approachX - 76} ${end.y}, ${approachX} ${end.y}
-     H ${end.x}`,
-  );
-}
 
 function distance(a: Position, b: Position): number {
   return Math.hypot(b.x - a.x, b.y - a.y);
@@ -53,7 +39,7 @@ function distance(a: Position, b: Position): number {
 
 export class GameScene implements Scene {
   private readonly origin: Entity;
-  private readonly switchyard: Entity;
+  private readonly yardColors: readonly string[];
   private readonly spawnTimer = new Timer(3);
   private delivered = 0;
   private nextCarLength = 0;
@@ -62,35 +48,11 @@ export class GameScene implements Scene {
     private readonly width: number,
     private readonly height: number,
     private readonly world: World,
+    level: LevelDefinition,
   ) {
-    // final destinations ("yards") have a color and no outgoing tracks
-    const yards: Entity[] = [];
-    for (const [index, yardColor] of YARD_COLORS.entries()) {
-      const position = new Position(
-        width - 63,
-        height / 2 + (index - 1) * YARD_SPACING,
-      );
-      const color = new Color(yardColor);
-      yards.push(createJunction(world, position, color, []));
-    }
-
-    // switchyard has the yards as its destination
-    const junctionPosition = new Position(width / 2 - 40.5, height / 2);
-    this.switchyard = createJunction(
-      world,
-      junctionPosition,
-      new Color(SWITCH_FACE_COLOR),
-      yards,
-      branchPath,
-    );
-
-    // the origin has the switchyard as its destination
-    this.origin = createJunction(
-      world,
-      new Position(71.5, height / 2),
-      new Color(TRACK_BED_COLOR),
-      [this.switchyard],
-    );
+    const { origin, yardColors } = createLevel(world, level);
+    this.origin = origin;
+    this.yardColors = yardColors;
   }
 
   update(dt: number): void {
@@ -117,13 +79,11 @@ export class GameScene implements Scene {
       position.x = destinationPosition.x;
       position.y = destinationPosition.y;
 
-      if (track.destination === this.switchyard) {
-        const junction = this.world.get(track.destination, Junction)!;
-        this.world.add(car, junction.tracks[junction.setting]);
-        this.world.add(
-          car,
-          new PathFollower(junction.tracks[junction.setting].path),
-        );
+      const junction = this.world.get(track.destination, Junction)!;
+      if (junction.tracks.length > 0) {
+        const nextTrack = junction.tracks[junction.setting];
+        this.world.add(car, nextTrack);
+        this.world.add(car, new PathFollower(nextTrack.path, 0, follower.speed));
       } else {
         const yardColor = this.world.get(track.destination, Color)!;
         if (yardColor.value === carColor.value) {
@@ -151,8 +111,8 @@ export class GameScene implements Scene {
   }
 
   private randomColor(): Color {
-    const color = YARD_COLORS[Math.floor(Math.random() * YARD_COLORS.length)];
-    return new Color(color);
+    const index = Math.floor(Math.random() * this.yardColors.length);
+    return new Color(this.yardColors[index]);
   }
 
   private spawn(dt: number): void {
@@ -208,10 +168,11 @@ export class GameScene implements Scene {
     ctx.lineWidth = 2.5;
     ctx.setLineDash([5, 16.5]);
     ctx.beginPath();
-    for (const offset of [-YARD_SPACING, YARD_SPACING]) {
-      const y = this.height / 2 + offset;
-      ctx.moveTo(71, y);
-      ctx.lineTo(this.width - 63, y);
+    for (const [, position, junction] of this.world.iterate([Position, Junction])) {
+      if (junction.tracks.length === 0 && position.y !== this.height / 2) {
+        ctx.moveTo(71, position.y);
+        ctx.lineTo(position.x, position.y);
+      }
     }
     ctx.stroke();
     ctx.restore();
@@ -232,11 +193,15 @@ export class GameScene implements Scene {
         }
       }
     }
-    const junction = this.world.get(this.switchyard, Junction)!;
-    const selectedTrack = junction.tracks[junction.setting];
     ctx.lineWidth = HIGHLIGHT_WIDTH;
-    ctx.strokeStyle = this.world.get(selectedTrack.destination, Color)!.value;
-    selectedTrack.path.stroke(ctx);
+    for (const [, junction] of this.world.iterate([Junction])) {
+      if (junction.tracks.length < 2) continue;
+      const selectedTrack = junction.tracks[junction.setting];
+      ctx.strokeStyle =
+        this.world.get(selectedTrack.destination, Color)?.value ??
+        SWITCH_ROUTE_COLOR;
+      selectedTrack.path.stroke(ctx);
+    }
     ctx.restore();
   }
 
@@ -259,8 +224,16 @@ export class GameScene implements Scene {
       ctx.fill();
     }
 
-    const position = this.world.get(this.switchyard, Position)!;
-    const junction = this.world.get(this.switchyard, Junction)!;
+    for (const [, position, junction] of this.world.iterate([Position, Junction])) {
+      if (junction.tracks.length > 1) this.renderSwitch(ctx, position, junction);
+    }
+  }
+
+  private renderSwitch(
+    ctx: CanvasRenderingContext2D,
+    position: Position,
+    junction: Junction,
+  ): void {
     const destination = this.world.get(
       junction.tracks[junction.setting].destination,
       Position,
@@ -314,9 +287,14 @@ export class GameScene implements Scene {
   }
 
   onPointerDown(x: number, y: number): void {
-    const position = this.world.get(this.switchyard, Position)!;
-    if (Math.hypot(x - position.x, y - position.y) <= SWITCH_RADIUS) {
-      this.world.get(this.switchyard, Junction)!.switch();
+    for (const [, position, junction] of this.world.iterate([Position, Junction])) {
+      if (
+        junction.tracks.length > 1 &&
+        Math.hypot(x - position.x, y - position.y) <= SWITCH_RADIUS
+      ) {
+        junction.switch();
+        return;
+      }
     }
   }
 }
